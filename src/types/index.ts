@@ -1,0 +1,58 @@
+//algun dia seras implementado rol recepcionista... algun dia...
+
+
+export type Rol = 'admin' | 'dueno'
+
+export interface Usuario {
+    id: number
+    run: string
+    nombre: string
+    apellidos: string
+    correo: string
+    clave: string
+    rol: Rol
+}
+
+export interface Servicio {
+    id: number
+    codigo: string
+    nombre: string
+    categoria: string
+    especie: string
+    descripcion: string
+    duracion: string
+    precio: number
+    imagen: string
+}
+
+export interface Medicamento {
+    id: number
+    codigo: string
+    nombre: string
+    principioActivo: string
+    categoria: string
+    especie: string
+    presentacion: string
+    stock: number
+    precio: number
+}
+
+export interface Animal {
+    id: number
+    nombre: string
+    imagen: string
+    descripcion: string
+}
+
+export interface Doctor {
+    id: number
+    nombre: string
+    especialidad: string
+    imagen: string
+}
+
+
+
+export interface ItemReserva {
+    servicio: Servicio
+}
