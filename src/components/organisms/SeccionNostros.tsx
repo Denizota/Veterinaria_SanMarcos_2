@@ -21,7 +21,7 @@ function SeccionNosotros() {
                     calidad para acompañar a las familias de la zona en el cuidado de sus mascotas.
                 </p>
                 <p>
-                    Con más de una década de trayectoria, nos hemos consolidado como un centro de
+                    Con más de una década de trayectoria!! Nos hemos consolidado como un centro de
                     confianza gracias a nuestro compromiso con el bienestar animal y la constante
                     actualización de nuestras técnicas de diagnóstico y tratamiento.
                 </p>
@@ -59,9 +59,7 @@ function SeccionNosotros() {
             </div>
             </div>
 
-            <div className="text-center mt-4">
-            <Boton to="/contacto" className="btn btn-soft" texto="Ir a contacto" />
-            </div>
+            
         </div>
         </section>
     )

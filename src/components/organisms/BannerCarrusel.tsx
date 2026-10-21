@@ -34,10 +34,9 @@ function BannerCarrusel() {
             <div className="hero-fade" aria-hidden="true" />
             <div className="hero-copy">
                 <p className="eyebrow">Rancagua · desde 2009</p>
-                <h1>
+                <h1 /*style={{color: 'teal'}}*/ >
                 Atención integral para tu mascota
                 <br />
-                <em>hecha con cariño</em>
                 </h1>
                 <p>
                 Contamos con profesionales altamente capacitados e instalaciones de primer

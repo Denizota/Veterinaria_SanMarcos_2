@@ -13,7 +13,7 @@ function Footer() {
             <div className="row gy-4 align-items-center">
             <div className="col-md-4">
                 <div className="brand d-flex align-items-center gap-2">
-                <span className="brand-mark" aria-hidden="true"><i className="bi bi-heart-pulse-fill" /></span>
+                <img src="/img/logo.png" alt="Veterinaria San Marcos" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} />
                 <p className="mb-0">
                     Veterinaria San Marcos
                     <br />
@@ -32,7 +32,7 @@ function Footer() {
             </div>
             <div className="col-md-4 text-md-end">
                 <p className="footer-note mb-0">
-                Hecho con <i className="bi bi-heart-fill text-success" aria-hidden="true" /> para las mascotas de Rancagua.
+                Hecho con amor para las mascotas de Rancagua!!
                 <br />
                 © 2026 Veterinaria San Marcos. Todos los derechos reservados.
                 </p>

@@ -28,7 +28,7 @@ function Navbar() {
         <nav className={`nav-sm ${esAdmin ? 'nav-admin' : ''}`}>
         <div className="container nav-inner d-flex align-items-center gap-4">
             <NavLink to="/" className="brand d-flex align-items-center gap-2 me-auto">
-            <span className="brand-mark" aria-hidden="true"><i className="bi bi-heart-pulse-fill" /></span>
+            <img src="/img/logo.png" alt="Veterinaria San Marcos" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} />
             <span className="brand-text">Veterinaria<b>San Marcos</b></span>
             </NavLink>
 
