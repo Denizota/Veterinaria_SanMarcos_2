@@ -3,6 +3,7 @@
 import { Animal, Doctor, Medicamento, Servicio, Usuario } from "../types"
 
 
+
 export const usuariosSeed: Usuario[] = [
     {
         id: 1,
@@ -21,6 +22,15 @@ export const usuariosSeed: Usuario[] = [
         correo: 'camila@correo.cl',
         clave: 'cliente123',
         rol: 'dueno',
+    },
+    {
+        id: 3,
+        run: '11222333-4',
+        nombre: 'Dra. María',
+        apellidos: 'González',
+        correo: 'vet@vetsanmarcos.cl',
+        clave: 'vet123',
+        rol: 'veterinario',
     },
 ]
 

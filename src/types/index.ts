@@ -1,7 +1,7 @@
 //algun dia seras implementado rol recepcionista... algun dia...
 
 
-export type Rol = 'admin' | 'dueno'
+export type Rol = 'admin' | 'veterinario' | 'dueno'
 
 export interface Usuario {
     id: number
@@ -72,3 +72,6 @@ export interface Reserva {
   hora: string
   estado: 'confirmada' | 'cancelada' | 'completada'
 }
+
+
+

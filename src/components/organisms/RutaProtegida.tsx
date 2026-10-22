@@ -1,15 +1,25 @@
 import { Navigate, Outlet } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
+import { Rol } from '../../types'
 
-function RutaProtegida() {
+interface Props {
+  rolesPermitidos?: Rol[]
+}
+
+function RutaProtegida({ rolesPermitidos }: Props) {
   const { usuario } = useAuth()
 
-  // Si no hay usuario logueado o su rol no es 'admin', redirige al login
-  if (!usuario || usuario.rol !== 'admin') {
+  // 1. Si no hay usuario logueado, redirige al login
+  if (!usuario) {
     return <Navigate to="/login" replace />
   }
 
-  // Si cumple los requisitos, permite el acceso a las rutas hijas
+  // 2. Si se especifican roles permitidos y el usuario no tiene uno de ellos, redirige al inicio
+  if (rolesPermitidos && !rolesPermitidos.includes(usuario.rol)) {
+    return <Navigate to="/" replace />
+  }
+
+  // 3. Si todo está correcto, renderiza las rutas hijas
   return <Outlet />
 }
 

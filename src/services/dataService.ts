@@ -118,3 +118,17 @@ export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => 
   guardarEnLocal(CLAVE_RESERVAS, reservas)
   return reservaCreada
 }
+
+// NOTA APRENDIZAJE: Esta función busca la reserva por ID y actualiza su estado a 'cancelada'
+// sin eliminar el registro de localStorage. Retorna true si tuvo éxito, o false si no la encontró.
+export const cancelarReserva = (id: number): boolean => {
+  const reservas = obtenerReservas()
+  const index = reservas.findIndex((r) => r.id === id)
+
+  if (index === -1) return false
+
+  // Cambiamos únicamente la propiedad 'estado' manteniendo el resto de la información intacta
+  reservas[index] = { ...reservas[index], estado: 'cancelada' }
+  guardarEnLocal(CLAVE_RESERVAS, reservas)
+  return true
+}
