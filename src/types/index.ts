@@ -67,6 +67,7 @@ export interface Reserva {
   especieMascota: string
   servicioId: number
   servicioNombre: string
+  doctorId?: number 
   fecha: string
   hora: string
   estado: 'confirmada' | 'cancelada' | 'completada'
