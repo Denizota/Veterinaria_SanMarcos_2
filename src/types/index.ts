@@ -56,3 +56,18 @@ export interface Doctor {
 export interface ItemReserva {
     servicio: Servicio
 }
+
+//Agrego este para soportar las reservas de hora
+export interface Reserva {
+  id: number
+  nombreDuenio: string
+  correoDuenio: string
+  telefonoDuenio: string
+  nombreMascota: string
+  especieMascota: string
+  servicioId: number
+  servicioNombre: string
+  fecha: string
+  hora: string
+  estado: 'confirmada' | 'cancelada' | 'completada'
+}
