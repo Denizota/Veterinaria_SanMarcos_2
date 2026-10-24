@@ -1,9 +1,60 @@
 import { useState, FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { useAuth } from '../context/AuthContext'
-import Mensaje from '../components/atoms/Mensaje'
+import FormularioLogin from '../components/organisms/FormularioLogin'
+import FormularioRegistro from '../components/organisms/FormularioRegistro'
+import Imagen from '../components/atoms/Imagen'
+
 
 function Auth() {
+  const [pestana, setPestana] = useState<'login' | 'registro'>('login')
+
+  //aca solo lo dividi entre el organismo y la pagina ok !!
+  return (
+    <div className="auth-shell">
+      <div className="auth-form-side d-flex flex-column justify-content-center">
+        <div className="auth-brand d-flex align-items-center gap-3">
+          <span className="brand-mark" aria-hidden="true"><i className="bi bi-heart-pulse-fill" /></span>
+          <span className="brand-text">Veterinaria<b>San Marcos</b></span>
+        </div>
+
+        <div className="auth-tabs d-flex gap-4 mb-4">
+          <button
+            type="button"
+            className={`auth-tab ${pestana === 'registro' ? 'active' : ''}`}
+            onClick={() => setPestana('registro')}
+          >
+            Registrarse
+          </button>
+          <button
+            type="button"
+            className={`auth-tab ${pestana === 'login' ? 'active' : ''}`}
+            onClick={() => setPestana('login')}
+          >
+            Iniciar sesión
+          </button>
+        </div>
+
+        {pestana === 'login' ? (
+          <FormularioLogin />
+        ) : (
+          <FormularioRegistro alCrear={() => setTimeout(() => setPestana('login'), 1200)} />
+        )}
+      </div>
+
+      <div className="auth-art" aria-hidden="true">
+        <Imagen imagen="/img/foto_login.jpg" alt="" className="auth-art-photo" />
+        <div className="auth-art-fade" />
+      </div>
+    </div>
+  )
+}
+
+
+export default Auth
+
+
+
+
+/*function Auth() {
   const { iniciarSesion } = useAuth()
   const navegar = useNavigate()
 
@@ -89,5 +140,4 @@ function Auth() {
     </section>
   )
 }
-
-export default Auth
+*/

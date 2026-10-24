@@ -1,14 +1,88 @@
 import { Link } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
 
+//chchchchcherrish mai lov
+
+const modulos = [
+  {
+    to: '/admin/reservas',
+    icono: 'bi-calendar-check',
+    titulo: 'Agenda de citas',
+    texto: 'Revisa las reservas médicas solicitadas por los clientes y sus mascotas.',
+    principal: true,
+  },
+  {
+    to: '/admin/servicios',
+    icono: 'bi-clipboard2-pulse',
+    titulo: 'Gestión de servicios',
+    texto: 'Crea, edita precios y elimina servicios del catálogo.',
+  },
+  {
+    to: '/admin/medicamentos',
+    icono: 'bi-capsule',
+    titulo: 'Gestión de farmacia',
+    texto: 'Administra el inventario, el stock y los medicamentos de la clínica.',
+  },
+  {
+    to: '/admin/usuarios',
+    icono: 'bi-people',
+    titulo: 'Usuarios',
+    texto: 'Administra las cuentas de administradores y dueños de mascotas.',
+  },
+]
+
+
+
+
 function Admin() {
   const { usuario } = useAuth()
 
   // NOTA APRENDIZAJE: Evaluamos el rol del usuario autenticado
-  const esAdmin = usuario?.rol === 'admin'
-  const esVet = usuario?.rol === 'veterinario'
+  //const esAdmin = usuario?.rol === 'admin'
+  //const esVet = usuario?.rol === 'veterinario'
 
   return (
+    <section className="section-pad">
+      <div className="container">
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+          <div>
+            <p className="eyebrow">Panel de gestión</p>
+            <h2 className="section-title mb-0">¿Qué quieres administrar hoy?</h2>
+          </div>
+          {usuario && (
+            <span className="badge rounded-pill pill-cat">
+              {usuario.nombre} ({usuario.rol})
+            </span>
+          )}
+        </div>
+
+        <div className="row g-4">
+          {modulos.map((m) => (
+            <div key={m.to} className="col-md-6 col-xl-3">
+              <div className="card svc-card h-100 text-center">
+                <div className="brand-mark mx-auto mb-2" aria-hidden="true">
+                  <i className={`bi ${m.icono}`} />
+                </div>
+                <h3 className="h6 mt-2">{m.titulo}</h3>
+                <p className="small text-secondary flex-grow-1">{m.texto}</p>
+                <Link
+                  to={m.to}
+                  className={`btn ${m.principal ? 'btn-brand' : 'btn-soft'} w-100 mt-2`}
+                >
+                  Administrar
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+
+
+    /*
+
+    //modifique solo un poquito ok !! aqui esta el codigo viejo para no borrarlo ni olvidarlo ni odiarlo !!
     <section className="section-pad">
       <div className="container">
         <div className="d-flex justify-content-between align-items-center mb-5">
@@ -24,7 +98,7 @@ function Admin() {
         </div>
 
         <div className="row g-4">
-          {/* NOTA APRENDIZAJE: Módulo visible para VETERINARIO y ADMINISTRADOR */}
+          {/* NOTA APRENDIZAJE: Módulo visible para VETERINARIO y ADMINISTRADOR /}
           {(esVet || esAdmin) && (
             <div className="col-md-4">
               <div className="card border-0 shadow-sm h-100 p-4 rounded-4 text-center">
@@ -39,7 +113,7 @@ function Admin() {
             </div>
           )}
 
-          {/* NOTA APRENDIZAJE: Módulos visibles ÚNICAMENTE para ADMINISTRADOR */}
+          {/* NOTA APRENDIZAJE: Módulos visibles ÚNICAMENTE para ADMINISTRADOR /}
           {esAdmin && (
             <>
               <div className="col-md-4">
@@ -70,7 +144,7 @@ function Admin() {
         </div>
       </div>
     </section>
-  )
+  ) */
 }
 
 export default Admin

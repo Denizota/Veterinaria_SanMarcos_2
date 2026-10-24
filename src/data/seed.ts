@@ -1,8 +1,4 @@
-//porque le dicen seed? xd
-
 import { Animal, Doctor, Medicamento, Servicio, Usuario } from "../types"
-
-
 
 export const usuariosSeed: Usuario[] = [
     {
@@ -91,6 +87,3 @@ export const categoriasServicio = [
     'Otros',
 ]
 
-// no m gusta q cuando pongo enter es un espacio asi d chiquitito    
-// por eso les puse ahora a todos con tab y no con enter
-// hater n1 del enter ahora mismo rn
