@@ -109,7 +109,7 @@ export const crearMedicamento = (nuevo: Omit<Medicamento, 'id'>): Medicamento =>
   //const idNuevo = medicamentos.length > 0 ? Math.max(...medicamentos.map((m) => m.id)) + 1 : 1
   const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) } //qpq pq kajsja ...nuevo... el suspenso
   //medicamentos.push(medicamentoCreado)
-  guardarEnLocal(CLAVE_MEDICAMENTOS, medicamentos)
+  guardarEnLocal(CLAVE_MEDICAMENTOS, [...medicamentos, medicamentoCreado])
   return medicamentoCreado
 }
 
@@ -151,7 +151,7 @@ export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => 
   //const idNuevo = reservas.length > 0 ? Math.max(...reservas.map((r) => r.id)) + 1 : 1
   const reservaCreada: Reserva = { ...nueva, id: proximoId(reservas), estado: 'confirmada' }
   //reservas.push(reservaCreada)
-  guardarEnLocal(CLAVE_RESERVAS, reservas)
+  guardarEnLocal(CLAVE_RESERVAS, [...reservas, reservaCreada])
   return reservaCreada
 }
 
