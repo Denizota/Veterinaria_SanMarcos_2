@@ -7,12 +7,21 @@ const CLAVE_RESERVAS = 'san_marcos_reservas'
 
 const CLAVE_USUARIOS = 'san_marcos_usuarios'
 const CLAVE_CARRITO = 'san_marcos_carrito'
+const CLAVE_CARRITO_FARMACIA = 'san_marcos_carrito_farmacia'
+
+// -------------------------------------------------------------
+// INTERFACES ADICIONALES
+// -------------------------------------------------------------
+export interface ItemCarritoFarmacia {
+  medicamento: Medicamento
+  cantidad: number
+}
 
 // -------------------------------------------------------------
 // Inicialización con LocalStorage (Seed Fallback)
 // -------------------------------------------------------------
 const obtenerGuardados = <T>(clave: string, datosSemilla: T[]): T[] => {
-  try{
+  try {
     const local = localStorage.getItem(clave)
     if (!local) {
       localStorage.setItem(clave, JSON.stringify(datosSemilla))
@@ -23,23 +32,19 @@ const obtenerGuardados = <T>(clave: string, datosSemilla: T[]): T[] => {
     } catch {
       return datosSemilla
     }
-  } catch{
+  } catch {
     return datosSemilla
   }
-  
 }
 
 const guardarEnLocal = <T>(clave: string, datos: T[]): void => {
-  try{
+  try {
     localStorage.setItem(clave, JSON.stringify(datos))
-  }catch{
-
-  }
+  } catch {}
 }
 
 const proximoId = (lista: { id: number }[]) =>
   lista.length > 0 ? Math.max(...lista.map((item) => item.id)) + 1 : 1
-
 
 // -------------------------------------------------------------
 // CRUD DE SERVICIOS
@@ -48,29 +53,25 @@ export const obtenerServicios = (): Servicio[] => {
   return obtenerGuardados(CLAVE_SERVICIOS, serviciosSeed)
 }
 
-
 export const obtenerServicioPorId = (id: number): Servicio | undefined => {
   return obtenerServicios().find((s) => s.id === id)
 }
 
-
 export const crearServicio = (nuevo: Omit<Servicio, 'id'>): Servicio => {
   const servicios = obtenerServicios()
-  //const idNuevo = servicios.length > 0 ? Math.max(...servicios.map((s) => s.id)) + 1 : 1
   const servicioCreado: Servicio = { ...nuevo, id: proximoId(servicios) }
-  //servicios.push(servicioCreado)
-  guardarEnLocal(CLAVE_SERVICIOS, [...servicios, servicioCreado]) //pq se pone un ... XDD se pone solo 
+  guardarEnLocal(CLAVE_SERVICIOS, [...servicios, servicioCreado])
   return servicioCreado
 }
 
 export const actualizarServicio = (
-  id: number, 
+  id: number,
   datos: Partial<Servicio>
 ): Servicio | null => {
   const servicios = obtenerServicios()
   const index = servicios.findIndex((s) => s.id === id)
   if (index === -1) return null
-  
+
   const actualizado = { ...servicios[index], ...datos }
   servicios[index] = actualizado
   guardarEnLocal(CLAVE_SERVICIOS, servicios)
@@ -85,13 +86,10 @@ export const eliminarServicio = (id: number): boolean => {
   guardarEnLocal(CLAVE_SERVICIOS, filtrados)
   guardarEnLocal(
     CLAVE_CARRITO,
-    obtenerCarrito().filter((item) => item.servicio.id !== id),
+    obtenerCarrito().filter((item) => item.servicio.id !== id)
   )
   return true
 }
-
-
-
 
 // -------------------------------------------------------------
 // CRUD DE MEDICAMENTOS
@@ -106,9 +104,7 @@ export const obtenerMedicamentoPorId = (id: number): Medicamento | undefined => 
 
 export const crearMedicamento = (nuevo: Omit<Medicamento, 'id'>): Medicamento => {
   const medicamentos = obtenerMedicamentos()
-  //const idNuevo = medicamentos.length > 0 ? Math.max(...medicamentos.map((m) => m.id)) + 1 : 1
-  const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) } //qpq pq kajsja ...nuevo... el suspenso
-  //medicamentos.push(medicamentoCreado)
+  const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) }
   guardarEnLocal(CLAVE_MEDICAMENTOS, [...medicamentos, medicamentoCreado])
   return medicamentoCreado
 }
@@ -136,8 +132,28 @@ export const eliminarMedicamento = (id: number): boolean => {
   return true
 }
 
+export const comprarMedicamento = (
+  id: number,
+  cantidad: number = 1
+): { exito: boolean; mensaje: string } => {
+  const medicamentos = obtenerMedicamentos()
+  const index = medicamentos.findIndex((m) => m.id === id)
 
+  if (index === -1) {
+    return { exito: false, mensaje: 'El producto no fue encontrado.' }
+  }
 
+  const med = medicamentos[index]
+
+  if (med.stock < cantidad) {
+    return { exito: false, mensaje: `Stock insuficiente. Solo quedan ${med.stock} unidades.` }
+  }
+
+  medicamentos[index] = { ...med, stock: med.stock - cantidad }
+  guardarEnLocal(CLAVE_MEDICAMENTOS, medicamentos)
+
+  return { exito: true, mensaje: `¡Compra realizada con éxito! Se descontaron ${cantidad} unidad(es).` }
+}
 
 // -------------------------------------------------------------
 // GESTIÓN DE RESERVAS
@@ -148,44 +164,32 @@ export const obtenerReservas = (): Reserva[] => {
 
 export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => {
   const reservas = obtenerReservas()
-  //const idNuevo = reservas.length > 0 ? Math.max(...reservas.map((r) => r.id)) + 1 : 1
   const reservaCreada: Reserva = { ...nueva, id: proximoId(reservas), estado: 'confirmada' }
-  //reservas.push(reservaCreada)
   guardarEnLocal(CLAVE_RESERVAS, [...reservas, reservaCreada])
   return reservaCreada
 }
 
-//NOTA APRENDIZAJE: hola
-
-// NOTA APRENDIZAJE: Esta función busca la reserva por ID y actualiza su estado a 'cancelada'
-// sin eliminar el registro de localStorage. Retorna true si tuvo éxito, o false si no la encontró.
 export const cancelarReserva = (id: number): boolean => {
   const reservas = obtenerReservas()
   const index = reservas.findIndex((r) => r.id === id)
 
-  if (index === -1) return false //falsy
+  if (index === -1) return false
 
-  //hola que tal ?! 
-  // Cambiamos únicamente la propiedad 'estado' manteniendo el resto de la información intacta
   reservas[index] = { ...reservas[index], estado: 'cancelada' }
   guardarEnLocal(CLAVE_RESERVAS, reservas)
   return true
 }
 
-
-
-
-
-//==================================
-// usuarios
-//==================================
+// -------------------------------------------------------------
+// USUARIOS
+// -------------------------------------------------------------
 export const obtenerUsuarios = (): Usuario[] =>
   obtenerGuardados(CLAVE_USUARIOS, usuariosSeed)
 
 export const crearUsuario = (nuevo: Omit<Usuario, 'id'>): Usuario => {
   const usuarios = obtenerUsuarios()
   const repetido = usuarios.some(
-    (u) => u.correo.toLowerCase() === nuevo.correo.trim().toLowerCase(),
+    (u) => u.correo.toLowerCase() === nuevo.correo.trim().toLowerCase()
   )
   if (repetido) throw new Error('Ya existe una cuenta con ese correo.')
 
@@ -214,13 +218,9 @@ export const eliminarUsuario = (id: number): boolean => {
   return true
 }
 
-
-
-
-//==================================
-// carrito de serervas !!! (ok)
-//==================================
-
+// -------------------------------------------------------------
+// CARRITO DE RESERVAS
+// -------------------------------------------------------------
 export const obtenerCarrito = (): ItemReserva[] =>
   obtenerGuardados<ItemReserva>(CLAVE_CARRITO, [])
 
@@ -235,8 +235,87 @@ export const agregarAlCarrito = (servicio: Servicio): boolean => {
 export const quitarDelCarrito = (id: number): void => {
   guardarEnLocal(
     CLAVE_CARRITO,
-    obtenerCarrito().filter((item) => item.servicio.id !== id),
+    obtenerCarrito().filter((item) => item.servicio.id !== id)
   )
 }
 
 export const limpiarCarrito = (): void => guardarEnLocal(CLAVE_CARRITO, [])
+
+// -------------------------------------------------------------
+// CARRITO DE FARMACIA
+// -------------------------------------------------------------
+export const obtenerCarritoFarmacia = (): ItemCarritoFarmacia[] => {
+  return obtenerGuardados<ItemCarritoFarmacia>(CLAVE_CARRITO_FARMACIA, [])
+}
+
+export const agregarAlCarritoFarmacia = (
+  medicamento: Medicamento,
+  cantidad: number = 1
+): { exito: boolean; mensaje: string } => {
+  const carrito = obtenerCarritoFarmacia()
+  const existeIndex = carrito.findIndex((item) => item.medicamento.id === medicamento.id)
+  const cantidadActual = existeIndex !== -1 ? carrito[existeIndex].cantidad : 0
+  const totalDeseado = cantidadActual + cantidad
+
+  if (medicamento.stock < totalDeseado) {
+    return {
+      exito: false,
+      mensaje: `Stock insuficiente. Solo quedan ${medicamento.stock} unidades disponible(s).`,
+    }
+  }
+
+  if (existeIndex !== -1) {
+    carrito[existeIndex].cantidad = totalDeseado
+  } else {
+    carrito.push({ medicamento, cantidad })
+  }
+
+  guardarEnLocal(CLAVE_CARRITO_FARMACIA, carrito)
+  return { exito: true, mensaje: `"${medicamento.nombre}" agregado al carrito.` }
+}
+
+export const eliminarDelCarritoFarmacia = (medicamentoId: number): void => {
+  const carrito = obtenerCarritoFarmacia().filter(
+    (item) => item.medicamento.id !== medicamentoId
+  )
+  guardarEnLocal(CLAVE_CARRITO_FARMACIA, carrito)
+}
+
+export const limpiarCarritoFarmacia = (): void => {
+  guardarEnLocal(CLAVE_CARRITO_FARMACIA, [])
+}
+
+export const procesarPagoCarritoFarmacia = (): { exito: boolean; mensaje: string } => {
+  const carrito = obtenerCarritoFarmacia()
+  if (carrito.length === 0) return { exito: false, mensaje: 'El carrito está vacío.' }
+
+  const medicamentos = obtenerMedicamentos()
+
+  // 1. Verificar stock suficiente para todos los ítems antes de procesar
+  for (const item of carrito) {
+    const med = medicamentos.find((m) => m.id === item.medicamento.id)
+    if (!med || med.stock < item.cantidad) {
+      return {
+        exito: false,
+        mensaje: `Stock insuficiente para "${item.medicamento.nombre}".`,
+      }
+    }
+  }
+
+  // 2. Descontar stock
+  carrito.forEach((item) => {
+    const medIndex = medicamentos.findIndex((m) => m.id === item.medicamento.id)
+    if (medIndex !== -1) {
+      medicamentos[medIndex].stock -= item.cantidad
+    }
+  })
+
+  // 3. Guardar cambios y vaciar carrito
+  guardarEnLocal(CLAVE_MEDICAMENTOS, medicamentos)
+  limpiarCarritoFarmacia()
+
+  return {
+    exito: true,
+    mensaje: '¡Pago realizado con éxito! Tu pedido en farmacia ha sido procesado.',
+  }
+}

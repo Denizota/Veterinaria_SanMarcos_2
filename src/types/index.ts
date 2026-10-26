@@ -35,6 +35,7 @@ export interface Medicamento {
     presentacion: string
     stock: number
     precio: number
+    requiereReceta?: boolean 
 }
 
 export interface Animal {
