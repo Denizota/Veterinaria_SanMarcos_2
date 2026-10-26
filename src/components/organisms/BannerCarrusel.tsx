@@ -23,15 +23,16 @@ function BannerCarrusel() {
 
     return (
         <section className="hero">
+        <Imagen
+            key={activo}
+            imagen={slides[activo].imagen}
+            alt={slides[activo].nombre}
+            className="hero-slide-art"
+        />
+        <div className="hero-fade" aria-hidden="true" />
+
         <div className="container position-relative">
             <div className="hero-slide">
-            <Imagen
-                key={activo}
-                imagen={slides[activo].imagen}
-                alt={slides[activo].nombre}
-                className="hero-slide-art"
-            />
-            <div className="hero-fade" aria-hidden="true" />
             <div className="hero-copy">
                 <p className="eyebrow">Rancagua · desde 2009</p>
                 <h1 /*style={{color: 'teal'}}*/ >

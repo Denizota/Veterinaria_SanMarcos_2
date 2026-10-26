@@ -91,7 +91,7 @@ function Servicios() {
           <div className="row g-4">
             {/* Si hay resultados, mapeamos y renderizamos una tarjeta por cada servicio */}
             {serviciosFiltrados.map((servicio) => (
-              <div key={servicio.id} className="col-md-6 col-lg-4">
+              <div key={servicio.id} className="col-6 col-lg-3">
                 <CardServicio servicio={servicio} />
               </div>
             ))}
