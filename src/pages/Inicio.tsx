@@ -4,8 +4,8 @@ import BannerCarrusel from "../components/organisms/BannerCarrusel"
 import { animales, categoriasServicio } from "../data/seed"
 
 const trust = [
-    { num: '2009', label: 'atendiendo Rancagua desde' },
-    { num: '4', label: 'especies: perros, gatos, conejos y aves' },
+    { num: '17', label: 'años de experiencia.' },
+    { num: '4', label: 'especies! perros, gatos, conejos y aves' },
     { num: '24 h', label: 'resultados de laboratorio' },
     { num: '25', label: 'pacientes atendidos al día' },
 ]
