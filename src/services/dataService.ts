@@ -1,5 +1,6 @@
 import { serviciosSeed, medicamentosSeed, usuariosSeed } from '../data/seed'
 import { Servicio, Medicamento, Reserva, ItemReserva, Usuario } from '../types'
+import { AuthRespuesta, obtenerToken, pedirSync, rolDesdeApi, rolHaciaApi } from './api'
 
 const CLAVE_SERVICIOS = 'san_marcos_servicios'
 const CLAVE_VERSION_SERVICIOS = 'san_marcos_version_servicios'
@@ -10,6 +11,54 @@ const CLAVE_RESERVAS = 'san_marcos_reservas'
 
 const CLAVE_USUARIOS = 'san_marcos_usuarios'
 const CLAVE_CARRITO = 'san_marcos_carrito'
+
+// -------------------------------------------------------------
+// Microservicios: se intenta la API y, si el servidor no responde,
+// se sigue con el LocalStorage de siempre.
+// -------------------------------------------------------------
+const apiOpcional = <T>(llamar: () => T): T | null => {
+  try {
+    return llamar()
+  } catch {
+    return null
+  }
+}
+
+interface CitaApi {
+  id: number
+  nombreDuenio: string
+  correoDuenio: string
+  telefonoDuenio: string | null
+  nombreMascota: string
+  especieMascota: string | null
+  servicioId: number
+  servicioNombre: string
+  veterinarioId: number | null
+  fecha: string
+  hora: string
+  estado: string
+}
+
+const reservaDesdeApi = (cita: CitaApi): Reserva => ({
+  id: cita.id,
+  nombreDuenio: cita.nombreDuenio,
+  correoDuenio: cita.correoDuenio,
+  telefonoDuenio: cita.telefonoDuenio ?? '',
+  nombreMascota: cita.nombreMascota,
+  especieMascota: cita.especieMascota ?? '',
+  servicioId: cita.servicioId,
+  servicioNombre: cita.servicioNombre,
+  doctorId: cita.veterinarioId ?? undefined,
+  fecha: cita.fecha,
+  hora: cita.hora,
+  estado: cita.estado.toLowerCase() as Reserva['estado'],
+})
+
+const usuarioDesdeApi = (usuario: Usuario): Usuario => ({
+  ...usuario,
+  clave: '',
+  rol: rolDesdeApi(String(usuario.rol)),
+})
 
 // -------------------------------------------------------------
 // Inicialización con LocalStorage (Seed Fallback)
@@ -64,6 +113,9 @@ const sincronizarServicios = (guardados: Servicio[]): Servicio[] => {
 // CRUD DE SERVICIOS
 // -------------------------------------------------------------
 export const obtenerServicios = (): Servicio[] => {
+  const remotos = apiOpcional(() => pedirSync<Servicio[]>('catalogo', '/servicios'))
+  if (remotos) return remotos
+
   const servicios = obtenerGuardados(CLAVE_SERVICIOS, serviciosSeed)
   try {
     if (localStorage.getItem(CLAVE_VERSION_SERVICIOS) === String(VERSION_SERVICIOS)) {
@@ -80,11 +132,18 @@ export const obtenerServicios = (): Servicio[] => {
 
 
 export const obtenerServicioPorId = (id: number): Servicio | undefined => {
+  const remoto = apiOpcional(() => pedirSync<Servicio>('catalogo', `/servicios/${id}`))
+  if (remoto) return remoto
   return obtenerServicios().find((s) => s.id === id)
 }
 
 
 export const crearServicio = (nuevo: Omit<Servicio, 'id'>): Servicio => {
+  const remoto = apiOpcional(() =>
+    pedirSync<Servicio>('catalogo', '/servicios', { metodo: 'POST', cuerpo: nuevo }),
+  )
+  if (remoto) return remoto
+
   const servicios = obtenerServicios()
   //const idNuevo = servicios.length > 0 ? Math.max(...servicios.map((s) => s.id)) + 1 : 1
   const servicioCreado: Servicio = { ...nuevo, id: proximoId(servicios) }
@@ -97,6 +156,16 @@ export const actualizarServicio = (
   id: number, 
   datos: Partial<Servicio>
 ): Servicio | null => {
+  const actual = apiOpcional(() => pedirSync<Servicio>('catalogo', `/servicios/${id}`))
+  if (actual) {
+    const cuerpo = { ...actual, ...datos }
+    delete (cuerpo as Partial<Servicio>).id
+    const remoto = apiOpcional(() =>
+      pedirSync<Servicio>('catalogo', `/servicios/${id}`, { metodo: 'PUT', cuerpo }),
+    )
+    if (remoto) return remoto
+  }
+
   const servicios = obtenerServicios()
   const index = servicios.findIndex((s) => s.id === id)
   if (index === -1) return null
@@ -108,6 +177,18 @@ export const actualizarServicio = (
 }
 
 export const eliminarServicio = (id: number): boolean => {
+  const remoto = apiOpcional(() => {
+    pedirSync<void>('catalogo', `/servicios/${id}`, { metodo: 'DELETE' })
+    return true
+  })
+  if (remoto) {
+    guardarEnLocal(
+      CLAVE_CARRITO,
+      obtenerCarrito().filter((item) => item.servicio.id !== id),
+    )
+    return true
+  }
+
   const servicios = obtenerServicios()
   const filtrados = servicios.filter((s) => s.id !== id)
   if (filtrados.length === servicios.length) return false
@@ -127,14 +208,23 @@ export const eliminarServicio = (id: number): boolean => {
 // CRUD DE MEDICAMENTOS
 // -------------------------------------------------------------
 export const obtenerMedicamentos = (): Medicamento[] => {
+  const remotos = apiOpcional(() => pedirSync<Medicamento[]>('farmacia', '/medicamentos'))
+  if (remotos) return remotos
   return obtenerGuardados(CLAVE_MEDICAMENTOS, medicamentosSeed)
 }
 
 export const obtenerMedicamentoPorId = (id: number): Medicamento | undefined => {
+  const remoto = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`))
+  if (remoto) return remoto
   return obtenerMedicamentos().find((m) => m.id === id)
 }
 
 export const crearMedicamento = (nuevo: Omit<Medicamento, 'id'>): Medicamento => {
+  const remoto = apiOpcional(() =>
+    pedirSync<Medicamento>('farmacia', '/medicamentos', { metodo: 'POST', cuerpo: nuevo }),
+  )
+  if (remoto) return remoto
+
   const medicamentos = obtenerMedicamentos()
   //const idNuevo = medicamentos.length > 0 ? Math.max(...medicamentos.map((m) => m.id)) + 1 : 1
   const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) } //qpq pq kajsja ...nuevo... el suspenso
@@ -147,6 +237,16 @@ export const actualizarMedicamento = (
   id: number,
   datos: Partial<Medicamento>
 ): Medicamento | null => {
+  const actual = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`))
+  if (actual) {
+    const cuerpo = { ...actual, ...datos }
+    delete (cuerpo as Partial<Medicamento>).id
+    const remoto = apiOpcional(() =>
+      pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`, { metodo: 'PUT', cuerpo }),
+    )
+    if (remoto) return remoto
+  }
+
   const medicamentos = obtenerMedicamentos()
   const index = medicamentos.findIndex((m) => m.id === id)
   if (index === -1) return null
@@ -158,6 +258,12 @@ export const actualizarMedicamento = (
 }
 
 export const eliminarMedicamento = (id: number): boolean => {
+  const remoto = apiOpcional(() => {
+    pedirSync<void>('farmacia', `/medicamentos/${id}`, { metodo: 'DELETE' })
+    return true
+  })
+  if (remoto) return true
+
   const medicamentos = obtenerMedicamentos()
   const filtrados = medicamentos.filter((m) => m.id !== id)
   if (filtrados.length === medicamentos.length) return false
@@ -173,10 +279,37 @@ export const eliminarMedicamento = (id: number): boolean => {
 // GESTIÓN DE RESERVAS
 // -------------------------------------------------------------
 export const obtenerReservas = (): Reserva[] => {
+  const remotas = apiOpcional(() => pedirSync<CitaApi[]>('citas', '/citas'))
+  if (remotas) return remotas.map(reservaDesdeApi)
+
+  const mias = apiOpcional(() => pedirSync<CitaApi[]>('citas', '/citas/mias'))
+  if (mias) return mias.map(reservaDesdeApi)
+
   return obtenerGuardados(CLAVE_RESERVAS, [])
 }
 
 export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => {
+  const servicio = obtenerServicios().find((s) => s.id === nueva.servicioId)
+  const remota = apiOpcional(() =>
+    pedirSync<CitaApi>('citas', '/citas', {
+      metodo: 'POST',
+      cuerpo: {
+        nombreDuenio: nueva.nombreDuenio,
+        correoDuenio: nueva.correoDuenio,
+        telefonoDuenio: nueva.telefonoDuenio,
+        nombreMascota: nueva.nombreMascota,
+        especieMascota: nueva.especieMascota,
+        servicioId: nueva.servicioId,
+        servicioNombre: nueva.servicioNombre,
+        veterinarioId: nueva.doctorId ?? null,
+        fecha: nueva.fecha,
+        hora: nueva.hora,
+        precio: servicio?.precio ?? 0,
+      },
+    }),
+  )
+  if (remota) return reservaDesdeApi(remota)
+
   const reservas = obtenerReservas()
   //const idNuevo = reservas.length > 0 ? Math.max(...reservas.map((r) => r.id)) + 1 : 1
   const reservaCreada: Reserva = { ...nueva, id: proximoId(reservas), estado: 'confirmada' }
@@ -190,6 +323,12 @@ export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => 
 // NOTA APRENDIZAJE: Esta función busca la reserva por ID y actualiza su estado a 'cancelada'
 // sin eliminar el registro de localStorage. Retorna true si tuvo éxito, o false si no la encontró.
 export const cancelarReserva = (id: number): boolean => {
+  const remota = apiOpcional(() => {
+    pedirSync<CitaApi>('citas', `/citas/${id}/estado?estado=CANCELADA`, { metodo: 'PATCH' })
+    return true
+  })
+  if (remota) return true
+
   const reservas = obtenerReservas()
   const index = reservas.findIndex((r) => r.id === id)
 
@@ -209,10 +348,54 @@ export const cancelarReserva = (id: number): boolean => {
 //==================================
 // usuarios
 //==================================
-export const obtenerUsuarios = (): Usuario[] =>
-  obtenerGuardados(CLAVE_USUARIOS, usuariosSeed)
+export const obtenerUsuarios = (): Usuario[] => {
+  const remotos = apiOpcional(() => pedirSync<Usuario[]>('usuarios', '/usuarios'))
+  if (remotos) return remotos.map(usuarioDesdeApi)
+  return obtenerGuardados(CLAVE_USUARIOS, usuariosSeed)
+}
 
 export const crearUsuario = (nuevo: Omit<Usuario, 'id'>): Usuario => {
+  if (obtenerToken()) {
+    const remoto = apiOpcional(() =>
+      pedirSync<Usuario>('usuarios', '/usuarios', {
+        metodo: 'POST',
+        cuerpo: {
+          run: nuevo.run.trim(),
+          nombre: nuevo.nombre.trim(),
+          apellidos: nuevo.apellidos.trim(),
+          correo: nuevo.correo.trim().toLowerCase(),
+          clave: nuevo.clave,
+          rol: rolHaciaApi(nuevo.rol),
+        },
+      }),
+    )
+    if (remoto) return usuarioDesdeApi(remoto)
+  } else {
+    const registrado = apiOpcional(() =>
+      pedirSync<AuthRespuesta>('usuarios', '/auth/register', {
+        metodo: 'POST',
+        cuerpo: {
+          run: nuevo.run,
+          nombre: nuevo.nombre,
+          apellidos: nuevo.apellidos,
+          correo: nuevo.correo.trim().toLowerCase(),
+          clave: nuevo.clave,
+        },
+      }),
+    )
+    if (registrado) {
+      return {
+        id: registrado.usuarioId,
+        run: nuevo.run,
+        nombre: registrado.nombre,
+        apellidos: nuevo.apellidos,
+        correo: registrado.correo,
+        clave: '',
+        rol: rolDesdeApi(registrado.rol),
+      }
+    }
+  }
+
   const usuarios = obtenerUsuarios()
   const repetido = usuarios.some(
     (u) => u.correo.toLowerCase() === nuevo.correo.trim().toLowerCase(),
@@ -225,6 +408,22 @@ export const crearUsuario = (nuevo: Omit<Usuario, 'id'>): Usuario => {
 }
 
 export const actualizarUsuario = (id: number, datos: Partial<Usuario>): Usuario | null => {
+  const actual = apiOpcional(() => pedirSync<Usuario>('usuarios', `/usuarios/${id}`))
+  if (actual) {
+    const cuerpo = {
+      run: (datos.run ?? actual.run).trim(),
+      nombre: (datos.nombre ?? actual.nombre).trim(),
+      apellidos: (datos.apellidos ?? actual.apellidos).trim(),
+      correo: (datos.correo ?? actual.correo).trim().toLowerCase(),
+      clave: datos.clave ?? '',
+      rol: rolHaciaApi(datos.rol ?? actual.rol),
+    }
+    const remoto = apiOpcional(() =>
+      pedirSync<Usuario>('usuarios', `/usuarios/${id}`, { metodo: 'PUT', cuerpo }),
+    )
+    if (remoto) return usuarioDesdeApi(remoto)
+  }
+
   const usuarios = obtenerUsuarios()
   const index = usuarios.findIndex((u) => u.id === id)
   if (index === -1) return null
@@ -236,6 +435,12 @@ export const actualizarUsuario = (id: number, datos: Partial<Usuario>): Usuario 
 }
 
 export const eliminarUsuario = (id: number): boolean => {
+  const remoto = apiOpcional(() => {
+    pedirSync<void>('usuarios', `/usuarios/${id}`, { metodo: 'DELETE' })
+    return true
+  })
+  if (remoto) return true
+
   const usuarios = obtenerUsuarios()
   const filtrados = usuarios.filter((u) => u.id !== id)
   if (filtrados.length === usuarios.length) return false

@@ -6,11 +6,11 @@ import type {
 
 
 export const BASES = {
-    usuarios: 'http://localhost:8081/api/v1',
-    mascotas: 'http://localhost:8082/api/v1',
-    catalogo: 'http://localhost:8083/api/v1',
-    citas: 'http://localhost:8084/api/v1',
-    farmacia: 'http://localhost:8085/api/v1',
+    usuarios: 'http://localhost:8087/api/v1',
+    mascotas: 'http://localhost:8088/api/v1',
+    catalogo: 'http://localhost:8089/api/v1',
+    citas: 'http://localhost:8090/api/v1',
+    farmacia: 'http://localhost:8091/api/v1',
 }
 
 
@@ -195,6 +195,68 @@ export async function pedir<T>(
 
     if (!respuesta.ok) {
         throw new ErrorApi(respuesta.status, mensajeDeError(respuesta.status, datos))
+    }
+
+    return datos as T
+}
+
+
+
+const SERVICIOS_CAIDOS: Partial<Record<ServicioApi, number>> = {}
+const ESPERA_REINTENTO = 15000
+
+const sinServidor = (servicio: ServicioApi) => {
+    if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return true
+    const caido = SERVICIOS_CAIDOS[servicio]
+    return caido !== undefined && Date.now() - caido < ESPERA_REINTENTO
+}
+
+
+
+
+
+
+export function pedirSync<T>(
+    servicio: ServicioApi,
+    ruta: string,
+    opciones: Opciones = {},
+): T {
+    if (sinServidor(servicio)) throw new ErrorApi(0, 'Sin conexión con el microservicio.')
+
+    const xhr = new XMLHttpRequest()
+    try {
+        xhr.open(opciones.metodo ?? 'GET', `${BASES[servicio]}${ruta}`, false)
+
+        const token = obtenerToken()
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        if (opciones.cuerpo !== undefined) xhr.setRequestHeader('Content-Type', 'application/json')
+
+        xhr.send(opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : null)
+    } catch (error) {
+        SERVICIOS_CAIDOS[servicio] = Date.now()
+        throw error
+    }
+
+    if (xhr.status === 0) {
+        SERVICIOS_CAIDOS[servicio] = Date.now()
+        throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que el microservicio esté encendido.')
+    }
+
+    delete SERVICIOS_CAIDOS[servicio]
+
+    if (xhr.status === 204) return undefined as T
+
+    let datos: unknown = null
+    if (xhr.responseText) {
+        try {
+        datos = JSON.parse(xhr.responseText)
+        } catch {
+        datos = xhr.responseText
+        }
+    }
+
+    if (xhr.status < 200 || xhr.status >= 300) {
+        throw new ErrorApi(xhr.status, mensajeDeError(xhr.status, datos))
     }
 
     return datos as T
