@@ -86,7 +86,6 @@ function FormularioLogin() {
             <button type="button" aria-label="LinkedIn"><i className="bi bi-linkedin" /></button>
         </div>
         <p className="auth-hint">
-            Demo — admin: <b>admin@vetsanmarcos.cl / admin123</b> · cliente: <b>cliente@vetsanmarcos.cl / cliente123</b>
         </p>
         </form>
     )

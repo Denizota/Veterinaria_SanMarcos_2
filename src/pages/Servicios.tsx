@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { obtenerServicios } from '../services/dataService'
 import { categoriasServicio } from '../data/seed'
 import CardServicio from '../components/molecules/CardServicio'
+import Boton from '../components/atoms/Boton'
 
 function Servicios() {
   // ESTADO 1: Lista completa de servicios traída de LocalStorage/Seed.
@@ -64,6 +65,7 @@ function Servicios() {
         {/* BOTONES DE FILTRADO POR CATEGORÍA */}
         <div className="d-flex flex-wrap justify-content-center gap-2 mb-5">
           {/* Botón para resetear a "Todas" */}
+          
           <button
             type="button"
             className={`tab ${categoriaSel === 'Todas' ? 'active' : ''}`}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { NavLink, useNavigate } from 'react-router'
+import { obtenerCarritoFarmacia } from '../../services/dataService'
 
 const enlaces = [
   { to: '/', texto: 'Inicio' },
@@ -13,7 +14,21 @@ const enlaces = [
 function Navbar() {
   const { usuario, esAdmin, cerrarSesion } = useAuth()
   const [abierto, setAbierto] = useState(false)
+  const [cantidadFarmacia, setCantidadFarmacia] = useState<number>(() =>
+    obtenerCarritoFarmacia().reduce((acc, item) => acc + item.cantidad, 0),
+  )
   const navegar = useNavigate()
+
+  // Escucha cambios en el carrito de farmacia para actualizar el contador al instante
+  useEffect(() => {
+    const actualizarContador = () => {
+      const total = obtenerCarritoFarmacia().reduce((acc, item) => acc + item.cantidad, 0)
+      setCantidadFarmacia(total)
+    }
+
+    window.addEventListener('carritoFarmaciaActualizado', actualizarContador)
+    return () => window.removeEventListener('carritoFarmaciaActualizado', actualizarContador)
+  }, [])
 
   // Evaluamos el rol del usuario logueado
   const esPersonalMedico = usuario?.rol === 'admin' || usuario?.rol === 'veterinario'
@@ -86,6 +101,21 @@ function Navbar() {
           </div>
 
           <div className="d-flex align-items-center gap-2">
+            {/* Acceso directo al Carrito de Farmacia */}
+            <NavLink
+              to="/carrito-farmacia"
+              className="btn btn-soft py-1 px-3 position-relative"
+              aria-label="Carrito de Farmacia"
+              onClick={() => setAbierto(false)}
+            >
+              <i className="bi bi-cart3" />
+              {cantidadFarmacia > 0 && (
+                <span className="badge rounded-pill bg-success ms-1">
+                  {cantidadFarmacia}
+                </span>
+              )}
+            </NavLink>
+
             {/* Botón directo a la Agenda para Admin o Vet */}
             {esPersonalMedico && (
               <NavLink
@@ -99,10 +129,24 @@ function Navbar() {
 
             {usuario ? (
               <>
-                <span className={esAdmin ? 'badge rounded-pill d-inline-flex align-items-center admin-badge' : 'small fw-bold'}>
-                  {esAdmin && <i className="bi bi-shield-fill-check" aria-hidden="true" />} {usuario.nombre}
-                </span>
-                <button className="btn btn-soft py-1 px-3" onClick={salir}>
+                <NavLink
+                  to="/perfil"
+                  title="Ver mi perfil, compras y citas"
+                  className={
+                    esAdmin
+                      ? 'badge rounded-pill d-inline-flex align-items-center admin-badge text-decoration-none'
+                      : 'btn btn-soft rounded-pill py-1 px-3 small fw-bold'
+                  }
+                  onClick={() => setAbierto(false)}
+                >
+                  {esAdmin ? (
+                    <i className="bi bi-shield-fill-check me-1" aria-hidden="true" />
+                  ) : (
+                    <i className="bi bi-person-circle me-1" aria-hidden="true" />
+                  )}
+                  {usuario.nombre}
+                </NavLink>
+                <button className="btn btn-soft rounded-pill py-1 px-3" onClick={salir}>
                   Salir
                 </button>
               </>
@@ -110,11 +154,7 @@ function Navbar() {
               <NavLink to="/login" className="nav-link-sm" onClick={() => setAbierto(false)}>
                 Ingresar
               </NavLink>
-            )}
-
-            <NavLink to="/reservar" className="btn btn-brand" onClick={() => setAbierto(false)}>
-              Reservar hora
-            </NavLink>
+              )}
           </div>
         </div>
       </div>

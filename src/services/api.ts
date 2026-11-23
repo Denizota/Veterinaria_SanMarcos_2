@@ -1,4 +1,3 @@
-
 import type { 
     Rol, 
     Usuario
@@ -6,13 +5,12 @@ import type {
 
 
 export const BASES = {
-    usuarios: 'http://localhost:8087/api/v1',
-    mascotas: 'http://localhost:8088/api/v1',
-    catalogo: 'http://localhost:8089/api/v1',
-    citas: 'http://localhost:8090/api/v1',
-    farmacia: 'http://localhost:8091/api/v1',
+    usuarios: 'http://localhost:8080/api/v1',
+    mascotas: 'http://localhost:8080/api/v1',
+    catalogo: 'http://localhost:8080/api/v1',
+    citas: 'http://localhost:8080/api/v1',
+    farmacia: 'http://localhost:8080/api/v1',
 }
-
 
 export type ServicioApi = keyof typeof BASES
 
@@ -31,8 +29,6 @@ export class ErrorApi extends Error {
     }
 }
 
-
-
 const ROLEs_API: Record<string, Rol> = {
     ADMIN: 'admin',
     RECEPCIONISTA: 'recepcionista',
@@ -43,8 +39,6 @@ const ROLEs_API: Record<string, Rol> = {
 export const rolDesdeApi = (rol: string): Rol => ROLEs_API[rol] ?? 'dueno'
 
 export const rolHaciaApi = (rol: Rol): string => rol.toUpperCase()
-
-
 
 export interface AuthRespuesta {
     accessToken: string
@@ -89,9 +83,9 @@ function renovarToken(): Promise<boolean> {
 
     if (!refrescoEnCurso) {
         refrescoEnCurso = fetch(`${BASES.usuarios}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken }),
         })
         .then(async (respuesta) => {
             if (!respuesta.ok) return false
@@ -109,9 +103,6 @@ function renovarToken(): Promise<boolean> {
     return enCurso
 }
 
-
-
-
 const MENSAJES_GENERICOS = ['Forbidden', 'Unauthorized', 'Not Found', 'Bad Request', 'Internal Server Error']
 
 function mensajeDeError(estado: number, datos: unknown): string {
@@ -119,11 +110,11 @@ function mensajeDeError(estado: number, datos: unknown): string {
         const cuerpo = datos as Record<string, unknown>
         if (typeof cuerpo.detail === 'string' && cuerpo.detail.trim()) return cuerpo.detail
         if (
-        typeof cuerpo.message === 'string' &&
-        cuerpo.message.trim() &&
-        !MENSAJES_GENERICOS.includes(cuerpo.message)
+            typeof cuerpo.message === 'string' &&
+            cuerpo.message.trim() &&
+            !MENSAJES_GENERICOS.includes(cuerpo.message)
         ) {
-        return cuerpo.message
+            return cuerpo.message
         }
     }
     if (estado === 401) return 'Debes iniciar sesión para tener acceso  a esta información !!'
@@ -132,12 +123,9 @@ function mensajeDeError(estado: number, datos: unknown): string {
     return `Ocurrió un error inesperado (${estado}).`
 }
 
-
-
-
 interface Opciones {
-  metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  cuerpo?: unknown
+    metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+    cuerpo?: unknown
 }
 
 export async function pedir<T>(
@@ -152,9 +140,9 @@ export async function pedir<T>(
         if (opciones.cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
 
         return fetch(`${BASES[servicio]}${ruta}`, {
-        method: opciones.metodo ?? 'GET',
-        headers: cabeceras,
-        body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
+            method: opciones.metodo ?? 'GET',
+            headers: cabeceras,
+            body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
         })
     }
 
@@ -165,19 +153,18 @@ export async function pedir<T>(
         throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que el microservicio esté encendido.')
     }
 
-    
     if (respuesta.status === 401 && obtenerToken()) {
         const renovado = await renovarToken()
         if (renovado) {
-        try {
-            respuesta = await ejecutar()
-        } catch {
-            throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que el microservicio esté encendido.')
-        }
+            try {
+                respuesta = await ejecutar()
+            } catch {
+                throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa que el microservicio esté encendido.')
+            }
         } else {
-        limpiarSesion()
-        window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA))
-        throw new ErrorApi(401, 'Tu sesión expiró. Vuelve a iniciar sesión.')
+            limpiarSesion()
+            window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA))
+            throw new ErrorApi(401, 'Tu sesión expiró. Vuelve a iniciar sesión.')
         }
     }
 
@@ -187,9 +174,9 @@ export async function pedir<T>(
     let datos: unknown = null
     if (texto) {
         try {
-        datos = JSON.parse(texto)
+            datos = JSON.parse(texto)
         } catch {
-        datos = texto
+            datos = texto
         }
     }
 
@@ -200,8 +187,6 @@ export async function pedir<T>(
     return datos as T
 }
 
-
-
 const SERVICIOS_CAIDOS: Partial<Record<ServicioApi, number>> = {}
 const ESPERA_REINTENTO = 15000
 
@@ -210,11 +195,6 @@ const sinServidor = (servicio: ServicioApi) => {
     const caido = SERVICIOS_CAIDOS[servicio]
     return caido !== undefined && Date.now() - caido < ESPERA_REINTENTO
 }
-
-
-
-
-
 
 export function pedirSync<T>(
     servicio: ServicioApi,
@@ -249,9 +229,9 @@ export function pedirSync<T>(
     let datos: unknown = null
     if (xhr.responseText) {
         try {
-        datos = JSON.parse(xhr.responseText)
+            datos = JSON.parse(xhr.responseText)
         } catch {
-        datos = xhr.responseText
+            datos = xhr.responseText
         }
     }
 

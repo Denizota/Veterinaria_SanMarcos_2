@@ -26,32 +26,36 @@ const apiOpcional = <T>(llamar: () => T): T | null => {
 
 interface CitaApi {
   id: number
-  nombreDuenio: string
-  correoDuenio: string
-  telefonoDuenio: string | null
-  nombreMascota: string
-  especieMascota: string | null
-  servicioId: number
+  nombreDuenio?: string
+  propietarioNombre?: string
+  correoDuenio?: string
+  propietarioCorreo?: string
+  telefonoDuenio?: string | null
+  nombreMascota?: string
+  mascotaNombre?: string
+  especieMascota?: string | null
+  mascotaEspecie?: string | null
+  servicioId?: number
   servicioNombre: string
-  veterinarioId: number | null
+  veterinarioId?: number | null
   fecha: string
   hora: string
-  estado: string
+  estado?: string
 }
 
 const reservaDesdeApi = (cita: CitaApi): Reserva => ({
   id: cita.id,
-  nombreDuenio: cita.nombreDuenio,
-  correoDuenio: cita.correoDuenio,
+  nombreDuenio: cita.nombreDuenio ?? cita.propietarioNombre ?? '',
+  correoDuenio: cita.correoDuenio ?? cita.propietarioCorreo ?? '',
   telefonoDuenio: cita.telefonoDuenio ?? '',
-  nombreMascota: cita.nombreMascota,
-  especieMascota: cita.especieMascota ?? '',
-  servicioId: cita.servicioId,
+  nombreMascota: cita.nombreMascota ?? cita.mascotaNombre ?? '',
+  especieMascota: cita.especieMascota ?? cita.mascotaEspecie ?? '',
+  servicioId: cita.servicioId ?? 0,
   servicioNombre: cita.servicioNombre,
   doctorId: cita.veterinarioId ?? undefined,
   fecha: cita.fecha,
   hora: cita.hora,
-  estado: cita.estado.toLowerCase() as Reserva['estado'],
+  estado: (cita.estado ?? 'PENDIENTE').toLowerCase() as Reserva['estado'],
 })
 
 const usuarioDesdeApi = (usuario: Usuario): Usuario => ({
@@ -145,10 +149,8 @@ export const crearServicio = (nuevo: Omit<Servicio, 'id'>): Servicio => {
   if (remoto) return remoto
 
   const servicios = obtenerServicios()
-  //const idNuevo = servicios.length > 0 ? Math.max(...servicios.map((s) => s.id)) + 1 : 1
   const servicioCreado: Servicio = { ...nuevo, id: proximoId(servicios) }
-  //servicios.push(servicioCreado)
-  guardarEnLocal(CLAVE_SERVICIOS, [...servicios, servicioCreado]) //pq se pone un ... XDD se pone solo 
+  guardarEnLocal(CLAVE_SERVICIOS, [...servicios, servicioCreado])
   return servicioCreado
 }
 
@@ -208,27 +210,25 @@ export const eliminarServicio = (id: number): boolean => {
 // CRUD DE MEDICAMENTOS
 // -------------------------------------------------------------
 export const obtenerMedicamentos = (): Medicamento[] => {
-  const remotos = apiOpcional(() => pedirSync<Medicamento[]>('farmacia', '/medicamentos'))
+  const remotos = apiOpcional(() => pedirSync<Medicamento[]>('farmacia', '/productos'))
   if (remotos) return remotos
   return obtenerGuardados(CLAVE_MEDICAMENTOS, medicamentosSeed)
 }
 
 export const obtenerMedicamentoPorId = (id: number): Medicamento | undefined => {
-  const remoto = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`))
+  const remoto = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/productos/${id}`))
   if (remoto) return remoto
   return obtenerMedicamentos().find((m) => m.id === id)
 }
 
 export const crearMedicamento = (nuevo: Omit<Medicamento, 'id'>): Medicamento => {
   const remoto = apiOpcional(() =>
-    pedirSync<Medicamento>('farmacia', '/medicamentos', { metodo: 'POST', cuerpo: nuevo }),
+    pedirSync<Medicamento>('farmacia', '/productos', { metodo: 'POST', cuerpo: nuevo }),
   )
   if (remoto) return remoto
 
   const medicamentos = obtenerMedicamentos()
-  //const idNuevo = medicamentos.length > 0 ? Math.max(...medicamentos.map((m) => m.id)) + 1 : 1
-  const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) } //qpq pq kajsja ...nuevo... el suspenso
-  //medicamentos.push(medicamentoCreado)
+  const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) }
   guardarEnLocal(CLAVE_MEDICAMENTOS, [...medicamentos, medicamentoCreado])
   return medicamentoCreado
 }
@@ -237,12 +237,12 @@ export const actualizarMedicamento = (
   id: number,
   datos: Partial<Medicamento>
 ): Medicamento | null => {
-  const actual = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`))
+  const actual = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/productos/${id}`))
   if (actual) {
     const cuerpo = { ...actual, ...datos }
     delete (cuerpo as Partial<Medicamento>).id
     const remoto = apiOpcional(() =>
-      pedirSync<Medicamento>('farmacia', `/medicamentos/${id}`, { metodo: 'PUT', cuerpo }),
+      pedirSync<Medicamento>('farmacia', `/productos/${id}`, { metodo: 'PUT', cuerpo }),
     )
     if (remoto) return remoto
   }
@@ -259,7 +259,7 @@ export const actualizarMedicamento = (
 
 export const eliminarMedicamento = (id: number): boolean => {
   const remoto = apiOpcional(() => {
-    pedirSync<void>('farmacia', `/medicamentos/${id}`, { metodo: 'DELETE' })
+    pedirSync<void>('farmacia', `/productos/${id}`, { metodo: 'DELETE' })
     return true
   })
   if (remoto) return true
@@ -269,6 +269,27 @@ export const eliminarMedicamento = (id: number): boolean => {
   if (filtrados.length === medicamentos.length) return false
 
   guardarEnLocal(CLAVE_MEDICAMENTOS, filtrados)
+  return true
+}
+
+export const descontarStockMedicamento = (id: number, cantidad: number): boolean => {
+  const descontado = apiOpcional(() => {
+    pedirSync<Medicamento>('farmacia', `/productos/${id}/descontar-stock?cantidad=${cantidad}`, {
+      metodo: 'PATCH',
+    })
+    return true
+  })
+  if (descontado) return true
+
+  const medicamentos = obtenerMedicamentos()
+  const index = medicamentos.findIndex((m) => m.id === id)
+  if (index === -1) return false
+
+  medicamentos[index] = {
+    ...medicamentos[index],
+    stock: Math.max(0, medicamentos[index].stock - cantidad),
+  }
+  guardarEnLocal(CLAVE_MEDICAMENTOS, medicamentos)
   return true
 }
 
@@ -311,20 +332,17 @@ export const crearReserva = (nueva: Omit<Reserva, 'id' | 'estado'>): Reserva => 
   if (remota) return reservaDesdeApi(remota)
 
   const reservas = obtenerReservas()
-  //const idNuevo = reservas.length > 0 ? Math.max(...reservas.map((r) => r.id)) + 1 : 1
   const reservaCreada: Reserva = { ...nueva, id: proximoId(reservas), estado: 'confirmada' }
-  //reservas.push(reservaCreada)
   guardarEnLocal(CLAVE_RESERVAS, [...reservas, reservaCreada])
   return reservaCreada
 }
 
-//NOTA APRENDIZAJE: hola
-
-// NOTA APRENDIZAJE: Esta función busca la reserva por ID y actualiza su estado a 'cancelada'
-// sin eliminar el registro de localStorage. Retorna true si tuvo éxito, o false si no la encontró.
 export const cancelarReserva = (id: number): boolean => {
   const remota = apiOpcional(() => {
-    pedirSync<CitaApi>('citas', `/citas/${id}/estado?estado=CANCELADA`, { metodo: 'PATCH' })
+    pedirSync<CitaApi>('citas', `/citas/${id}/estado`, {
+      metodo: 'PATCH',
+      cuerpo: { estado: 'CANCELADA' },
+    })
     return true
   })
   if (remota) return true
@@ -332,15 +350,12 @@ export const cancelarReserva = (id: number): boolean => {
   const reservas = obtenerReservas()
   const index = reservas.findIndex((r) => r.id === id)
 
-  if (index === -1) return false //falsy
+  if (index === -1) return false
 
-  //hola que tal ?! 
-  // Cambiamos únicamente la propiedad 'estado' manteniendo el resto de la información intacta
   reservas[index] = { ...reservas[index], estado: 'cancelada' }
   guardarEnLocal(CLAVE_RESERVAS, reservas)
   return true
 }
-
 
 
 
@@ -475,3 +490,161 @@ export const quitarDelCarrito = (id: number): void => {
 }
 
 export const limpiarCarrito = (): void => guardarEnLocal(CLAVE_CARRITO, [])
+
+// ==================================
+// CARRITO DE FARMACIA (MEDICAMENTOS)
+// ==================================
+const CLAVE_CARRITO_FARMACIA = 'san_marcos_carrito_farmacia'
+
+export interface ItemCarritoFarmacia {
+  medicamento: Medicamento
+  cantidad: number
+}
+
+export const obtenerCarritoFarmacia = (): ItemCarritoFarmacia[] =>
+  obtenerGuardados<ItemCarritoFarmacia>(CLAVE_CARRITO_FARMACIA, [])
+
+const guardarCarritoFarmacia = (carrito: ItemCarritoFarmacia[]): void => {
+  guardarEnLocal(CLAVE_CARRITO_FARMACIA, carrito)
+  window.dispatchEvent(new Event('carritoFarmaciaActualizado'))
+}
+
+export const agregarAlCarritoFarmacia = (
+  medicamento: Medicamento,
+): { ok: boolean; mensaje: string } => {
+  if (medicamento.stock <= 0) {
+    return { ok: false, mensaje: 'Este medicamento está agotado.' }
+  }
+
+  const carrito = obtenerCarritoFarmacia()
+  const indice = carrito.findIndex((item) => item.medicamento.id === medicamento.id)
+
+  if (indice !== -1) {
+    if (carrito[indice].cantidad + 1 > medicamento.stock) {
+      return {
+        ok: false,
+        mensaje: `Stock máximo alcanzado (${medicamento.stock} unidades disponibles).`,
+      }
+    }
+    const actualizado = carrito.map((item, i) =>
+      i === indice ? { ...item, cantidad: item.cantidad + 1 } : item,
+    )
+    guardarCarritoFarmacia(actualizado)
+  } else {
+    guardarCarritoFarmacia([...carrito, { medicamento, cantidad: 1 }])
+  }
+
+  return {
+    ok: true,
+    mensaje: `${medicamento.nombre} (${medicamento.presentacion}) agregado al carrito.`,
+  }
+}
+
+export const actualizarCantidadCarritoFarmacia = (
+  medicamentoId: number,
+  nuevaCantidad: number,
+): void => {
+  let carrito = obtenerCarritoFarmacia()
+
+  if (nuevaCantidad <= 0) {
+    carrito = carrito.filter((item) => item.medicamento.id !== medicamentoId)
+  } else {
+    carrito = carrito.map((item) => {
+      if (item.medicamento.id === medicamentoId) {
+        const cantidadValida = Math.min(nuevaCantidad, item.medicamento.stock)
+        return { ...item, cantidad: cantidadValida }
+      }
+      return item
+    })
+  }
+
+  guardarCarritoFarmacia(carrito)
+}
+
+export const eliminarDelCarritoFarmacia = (medicamentoId: number): void => {
+  guardarCarritoFarmacia(
+    obtenerCarritoFarmacia().filter((item) => item.medicamento.id !== medicamentoId),
+  )
+}
+
+export const vaciarCarritoFarmacia = (): void => {
+  guardarCarritoFarmacia([])
+}
+
+// ==================================
+// HISTORIAL DE COMPRAS DE FARMACIA
+// ==================================
+const CLAVE_COMPRAS_FARMACIA = 'san_marcos_compras_farmacia'
+
+export interface CompraFarmacia {
+  id: number
+  numeroOrden: string
+  correoUsuario: string
+  nombreUsuario: string
+  fecha: string
+  items: ItemCarritoFarmacia[]
+  total: number
+  estado: 'listo_retiro' | 'retirado'
+}
+
+export const obtenerComprasFarmacia = (): CompraFarmacia[] =>
+  obtenerGuardados<CompraFarmacia>(CLAVE_COMPRAS_FARMACIA, [])
+
+export const registrarCompraFarmacia = (
+  compra: Omit<CompraFarmacia, 'id' | 'fecha' | 'estado'>,
+): CompraFarmacia => {
+  const compras = obtenerComprasFarmacia()
+  const nuevaCompra: CompraFarmacia = {
+    ...compra,
+    id: proximoId(compras),
+    fecha: new Date().toLocaleDateString('es-CL'),
+    estado: 'listo_retiro',
+  }
+  guardarEnLocal(CLAVE_COMPRAS_FARMACIA, [nuevaCompra, ...compras])
+  return nuevaCompra
+}
+
+// ==================================
+// SOLICITUDES DE CONTACTO
+// ==================================
+const CLAVE_SOLICITUDES = 'san_marcos_solicitudes'
+
+export interface SolicitudContacto {
+  id: number
+  nombre: string
+  correo: string
+  telefono: string
+  motivo: string
+  mensaje: string
+  fecha: string
+  estado: 'pendiente' | 'respondida'
+}
+
+export const obtenerSolicitudes = (): SolicitudContacto[] =>
+  obtenerGuardados<SolicitudContacto>(CLAVE_SOLICITUDES, [])
+
+export const registrarSolicitud = (
+  nueva: Omit<SolicitudContacto, 'id' | 'fecha' | 'estado'>,
+): SolicitudContacto => {
+  const solicitudes = obtenerSolicitudes()
+  const creada: SolicitudContacto = {
+    ...nueva,
+    id: proximoId(solicitudes),
+    fecha: new Date().toLocaleDateString('es-CL'),
+    estado: 'pendiente',
+  }
+  guardarEnLocal(CLAVE_SOLICITUDES, [creada, ...solicitudes])
+  return creada
+}
+
+export const marcarSolicitudRespondida = (id: number): boolean => {
+  const solicitudes = obtenerSolicitudes()
+  const existe = solicitudes.some((s) => s.id === id)
+  if (!existe) return false
+
+  const actualizadas: SolicitudContacto[] = solicitudes.map((s) =>
+    s.id === id ? { ...s, estado: 'respondida' } : s,
+  )
+  guardarEnLocal(CLAVE_SOLICITUDES, actualizadas)
+  return true
+}

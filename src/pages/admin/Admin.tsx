@@ -29,6 +29,12 @@ const modulos = [
     titulo: 'Usuarios',
     texto: 'Administra las cuentas de administradores y dueños de mascotas.',
   },
+  {
+    to: '/admin/solicitudes',
+    icono: 'bi-chat-dots',
+    titulo: 'Solicitudes',
+    texto: 'Revisa y responde las consultas enviadas desde el formulario de contacto.',
+  },
 ]
 
 

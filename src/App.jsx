@@ -10,6 +10,7 @@ import Reservar from "./pages/Reservar"
 import Farmacia from "./pages/Farmacia"
 import Servicios from "./pages/Servicios"
 import MisCitas from "./pages/MisCitas"
+import Perfil from "./pages/Perfil"
 import Admin from "./pages/admin/Admin"
 import MantenedorServicios from "./pages/admin/MantenedorServicios"
 import MantenedorMedicamentos from "./pages/admin/MantenedorMedicamentos"
@@ -17,6 +18,8 @@ import AdminReservas from "./pages/admin/AdminReservas"
 import MantenedorUsuarios from "./pages/admin/MantenedorUsuarios"
 import AdminSeccion from "./pages/admin/AdminSeccion"
 import { useAuth } from "./context/AuthContext"
+import CarritoFarmacia from "./pages/CarritoFarmacia"
+import AdminSolicitudes from "./pages/admin/AdminSolicitudes"
 
 function Layout() {
   return (
@@ -29,7 +32,6 @@ function Layout() {
     </div>
   )
 }
-
 
 function RutaAdmin() {
   const { esAdmin } = useAuth()
@@ -44,10 +46,12 @@ export default function App() {
         <Route path="/servicios" element={<Servicios />} />
         <Route path="/servicios/:id" element={<DetalleServicio />} />
         <Route path="/farmacia" element={<Farmacia />} />
+        <Route path="/carrito-farmacia" element={<CarritoFarmacia />} />
         <Route path="/nosotros" element={<Nosotros />} />
         <Route path="/contacto" element={<Contacto />} />
         <Route path="/reservar" element={<Reservar />} />
         <Route path="/mis-citas" element={<MisCitas />} />
+        <Route path="/perfil" element={<Perfil />} />
         <Route path="/login" element={<Auth />} />
 
         <Route path="/admin" element={<RutaAdmin />}>
@@ -68,6 +72,10 @@ export default function App() {
             path="usuarios"
             element={<AdminSeccion titulo="Usuarios"><MantenedorUsuarios /></AdminSeccion>}
           />
+          <Route
+  path="solicitudes"
+  element={<AdminSeccion titulo="Solicitudes de Contacto"><AdminSolicitudes /></AdminSeccion>}
+/>
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -75,54 +83,3 @@ export default function App() {
     </Routes>
   )
 }
-
-
-/*
-export default function App() {
-  return (
-    <Routes>
-      <Route element={<Layout />}>
-       
-        {/* RUTA PBLICA     /}
-        {/* Accesibles por cualquier visitante          /}     
-        <Route path="/" element={<Inicio />} />
-        <Route path="/servicios" element={<Servicios />} />
-        <Route path="/servicios/:id" element={<DetalleServicio />} />
-        <Route path="/farmacia" element={<Farmacia />} />
-        <Route path="/nosotros" element={<Nosotros />} />
-        <Route path="/contacto" element={<Contacto />} />
-        <Route path="/reservar" element={<Reservar />} />
-        <Route path="/login" element={<Auth />} />
-
-        {/* RUTA (ADMIN Y VETERINARIO) /}
-        {/* NOTA: Permite a ambos roles acceder al /}
-        {/* panel principal y a la agenda de reservas.  /}
-      
-        <Route element={<RutaProtegida rolesPermitidos={['admin', 'veterinario']} />}>
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/admin/reservas" element={<AdminReservas />} />
-        </Route>
-
-        {/* RUTA EXCLUSIVAS PARA ADMINISTRADOR     /}
-        {/* NOTA: Mantenedores CRUD. Si intenta entrar /}
-        {/* un veterinario o cliente, los rebota.      /}
-        {/* ========================================== /}
-        <Route element={<RutaProtegida rolesPermitidos={['admin']} />}>
-          <Route path="/admin/servicios" element={<MantenedorServicios />} />
-          <Route path="/admin/medicamentos" element={<MantenedorMedicamentos />} />
-        </Route>
-67
-        {/* Rutas para clientes logueados y administradores /}
-<Route element={<RutaProtegida rolesPermitidos={['admin', 'veterinario', 'dueno']} />}>
-  <Route path="/admin" element={<Admin />} />
-  <Route path="/admin/reservas" element={<AdminReservas />} />
-  <Route path="/mis-citas" element={<MisCitas />} />
-</Route>
-
-        {/* Redirección por defecto para rutas no encontradas /}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  )
-}
-*/

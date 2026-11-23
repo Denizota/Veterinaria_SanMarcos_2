@@ -4,14 +4,26 @@ import { useAuth } from '../context/AuthContext'
 import { obtenerReservas, cancelarReserva } from '../services/dataService'
 import { Reserva } from '../types'
 
+type ReservaApi = Reserva & {
+  propietarioCorreo?: string
+  mascotaNombre?: string
+  mascotaEspecie?: string
+}
+
 function MisCitas() {
   const { usuario } = useAuth()
+  const correoActual = (usuario?.correo ?? '').trim().toLowerCase()
 
-  // NOTA APRENDIZAJE: Filtramos en la carga inicial solo las reservas que pertenezcan al correo del cliente conectado
-  const [reservas, setReservas] = useState<Reserva[]>(() => {
-    const todas = obtenerReservas()
-    return todas.filter((r) => r.correoDuenio === usuario?.correo)
-  })
+  const filtrarPorCorreo = (lista: Reserva[]) =>
+    lista.filter((item) => {
+      const r = item as ReservaApi
+      const correoCita = (r.correoDuenio ?? r.propietarioCorreo ?? '').trim().toLowerCase()
+      return correoActual !== '' && correoCita === correoActual
+    })
+
+  const [reservas, setReservas] = useState<Reserva[]>(() =>
+    filtrarPorCorreo(obtenerReservas()),
+  )
 
   const [mensaje, setMensaje] = useState<string | null>(null)
 
@@ -21,13 +33,10 @@ function MisCitas() {
     )
 
     if (confirmacion) {
-      // NOTA APRENDIZAJE: Llamamos a la función de dataService que actualiza el estado a 'cancelada'
       const exito = cancelarReserva(id)
 
       if (exito) {
-        // Volvemos a leer de localStorage para actualizar el estado del componente con los datos frescos
-        const actualizadas = obtenerReservas().filter((r) => r.correoDuenio === usuario?.correo)
-        setReservas(actualizadas)
+        setReservas(filtrarPorCorreo(obtenerReservas()))
         setMensaje('La cita ha sido cancelada exitosamente.')
       }
     }
@@ -75,43 +84,53 @@ function MisCitas() {
                     </td>
                   </tr>
                 ) : (
-                  reservas.map((r) => (
-                    <tr key={r.id}>
-                      <td className="fw-bold">
-                        {r.fecha} <br />
-                        <span className="small text-muted">{r.hora} hrs</span>
-                      </td>
-                      <td>
-                        <b>{r.nombreMascota}</b> ({r.especieMascota})
-                      </td>
-                      <td>
-                        <span className="badge bg-light text-dark border">
-                          {r.servicioNombre}
-                        </span>
-                      </td>
-                      <td>
-                        {/* NOTA APRENDIZAJE: Evaluación condicional de la propiedad estado */}
-                        {r.estado === 'cancelada' ? (
-                          <span className="badge bg-danger">Cancelada</span>
-                        ) : (
-                          <span className="badge bg-success">Confirmada</span>
-                        )}
-                      </td>
-                      <td className="text-end">
-                        {r.estado !== 'cancelada' ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => handleCancelar(r.id, r.servicioNombre)}
-                          >
-                            Cancelar Cita
-                          </button>
-                        ) : (
-                          <span className="small text-muted italic">Sin acciones</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                  reservas.map((item) => {
+                    const r = item as ReservaApi
+                    const nombreMascota = r.nombreMascota ?? r.mascotaNombre ?? 'Mascota'
+                    const especieMascota = r.especieMascota ?? r.mascotaEspecie ?? ''
+                    const estadoUpper = (r.estado ?? '').toUpperCase()
+                    const estaCancelada = estadoUpper === 'CANCELADA'
+
+                    return (
+                      <tr key={r.id}>
+                        <td className="fw-bold">
+                          {r.fecha} <br />
+                          <span className="small text-muted">{r.hora} hrs</span>
+                        </td>
+                        <td>
+                          <b>{nombreMascota}</b>
+                          {especieMascota ? ` (${especieMascota})` : ''}
+                        </td>
+                        <td>
+                          <span className="badge bg-light text-dark border">
+                            {r.servicioNombre}
+                          </span>
+                        </td>
+                        <td>
+                          {estaCancelada ? (
+                            <span className="badge bg-danger">Cancelada</span>
+                          ) : (
+                            <span className="badge bg-success">
+                              {estadoUpper === 'PENDIENTE' ? 'Pendiente' : 'Confirmada'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="text-end">
+                          {!estaCancelada ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => handleCancelar(r.id, r.servicioNombre)}
+                            >
+                              Cancelar Cita
+                            </button>
+                          ) : (
+                            <span className="small text-muted italic">Sin acciones</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
                 )}
               </tbody>
             </table>

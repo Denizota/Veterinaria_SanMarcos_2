@@ -2,17 +2,21 @@ import { useState, useMemo, FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { obtenerServicios, crearReserva } from '../services/dataService'
 import { doctores } from '../data/seed'
+import { useAuth } from '../context/AuthContext'
 import Mensaje from '../components/atoms/Mensaje'
 
 function Reservar() {
   const navegar = useNavigate()
+  const { usuario } = useAuth()
   
   // 1. Cargamos la lista de servicios desde la base simulada
   const servicios = useMemo(() => obtenerServicios(), [])
 
-  // 2. Estados del Formulario (Inputs controlados)
-  const [nombreDuenio, setNombreDuenio] = useState('')
-  const [correoDuenio, setCorreoDuenio] = useState('')
+ // 2. Estados del Formulario (Inputs controlados)
+  const [nombreDuenio, setNombreDuenio] = useState(
+    usuario ? `${usuario.nombre} ${usuario.apellidos}`.trim() : '',
+  )
+  const [correoDuenio, setCorreoDuenio] = useState(usuario?.correo ?? '')
   const [telefonoDuenio, setTelefonoDuenio] = useState('')
   const [nombreMascota, setNombreMascota] = useState('')
   const [especieMascota, setEspecieMascota] = useState('Perro')

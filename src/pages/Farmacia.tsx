@@ -1,6 +1,7 @@
-import { useState, useMemo } from 'react'
-import { obtenerMedicamentos } from '../services/dataService'
+import { useState, useMemo, useEffect } from 'react'
+import { obtenerMedicamentos, obtenerCarritoFarmacia } from '../services/dataService'
 import CardMedicamento from '../components/molecules/CardMedicamento'
+import Boton from '../components/atoms/Boton'
 
 function Farmacia() {
   // ESTADO 1: Lista total de medicamentos obtenida desde dataService (LocalStorage/Seed).
@@ -12,19 +13,31 @@ function Farmacia() {
   // ESTADO 3: Categoría seleccionada (por defecto 'Todas').
   const [categoriaSel, setCategoriaSel] = useState<string>('Todas')
 
+  // ESTADO 4: Total de unidades en el carrito de farmacia.
+  const [cantidadCarrito, setCantidadCarrito] = useState<number>(() =>
+    obtenerCarritoFarmacia().reduce((acc, item) => acc + item.cantidad, 0),
+  )
+
+  useEffect(() => {
+    const actualizarContador = () => {
+      const total = obtenerCarritoFarmacia().reduce((acc, item) => acc + item.cantidad, 0)
+      setCantidadCarrito(total)
+    }
+
+    window.addEventListener('carritoFarmaciaActualizado', actualizarContador)
+    return () => window.removeEventListener('carritoFarmaciaActualizado', actualizarContador)
+  }, [])
+
   // Obtener la lista única de categorías de medicamentos para generar los botones automáticamente
   const categoriasUnicas = useMemo(() => {
     const cats = medicamentos.map((m) => m.categoria)
-    return Array.from(new Set(cats)) // Set elimina duplicados
+    return Array.from(new Set(cats))
   }, [medicamentos])
 
   // HOOK useMemo: Filtra la lista en tiempo real sin recalcular innecesariamente.
   const medicamentosFiltrados = useMemo(() => {
     return medicamentos.filter((m) => {
-      // Condición 1: Coincidencia con la categoría elegida
       const coincideCat = categoriaSel === 'Todas' || m.categoria === categoriaSel
-
-      // Condición 2: Búsqueda por nombre, principio activo o especie
       const coincideTexto =
         m.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
         m.principioActivo.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -37,13 +50,20 @@ function Farmacia() {
   return (
     <section className="section-pad section-mint">
       <div className="container">
-        {/* Título de la sección */}
+        {/* Título de la sección y acceso al carrito */}
         <div className="text-center mb-5">
           <p className="eyebrow">Farmacia Veterinaria</p>
           <h1 className="section-title">Medicamentos e Insumos</h1>
           <p className="lead-soft">
             Catálogo completo de tratamientos prescritos y venta autorizada en nuestra clínica.
           </p>
+          <div className="mt-3">
+            <Boton
+              texto={`Ver carrito (${cantidadCarrito})`}
+              to="/carrito-farmacia"
+              className="btn btn-info text-white rounded-pill px-4"
+            />
+          </div>
         </div>
 
         {/* BARRA DE BÚSQUEDA */}

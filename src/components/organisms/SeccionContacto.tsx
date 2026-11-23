@@ -1,4 +1,5 @@
 import FormularioContacto from './FormularioContacto'
+import Botonpruebas from "../atoms/BotonPruebas"
 
 
 function SeccionContacto() {
