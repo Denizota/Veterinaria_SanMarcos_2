@@ -620,12 +620,60 @@ export interface SolicitudContacto {
   estado: 'pendiente' | 'respondida'
 }
 
-export const obtenerSolicitudes = (): SolicitudContacto[] =>
-  obtenerGuardados<SolicitudContacto>(CLAVE_SOLICITUDES, [])
+interface MensajeApi {
+  id: number
+  nombre: string
+  correo: string
+  telefono?: string | null
+  asunto?: string
+  motivo?: string
+  mensaje: string
+  fechaEnvio?: string
+  fecha?: string
+  leido?: boolean
+  estado?: string
+}
+
+const solicitudDesdeApi = (m: MensajeApi): SolicitudContacto => ({
+  id: m.id,
+  nombre: m.nombre,
+  correo: m.correo,
+  telefono: m.telefono ?? '',
+  motivo: m.asunto ?? m.motivo ?? '',
+  mensaje: m.mensaje,
+  fecha: m.fechaEnvio
+    ? new Date(m.fechaEnvio).toLocaleDateString('es-CL')
+    : m.fecha ?? new Date().toLocaleDateString('es-CL'),
+  estado: m.estado
+    ? (m.estado.toLowerCase() as SolicitudContacto['estado'])
+    : m.leido
+      ? 'respondida'
+      : 'pendiente',
+})
+
+export const obtenerSolicitudes = (): SolicitudContacto[] => {
+  const remotos = apiOpcional(() => pedirSync<MensajeApi[]>('contacto', '/mensajes'))
+  if (remotos) return remotos.map(solicitudDesdeApi)
+  return obtenerGuardados<SolicitudContacto>(CLAVE_SOLICITUDES, [])
+}
 
 export const registrarSolicitud = (
   nueva: Omit<SolicitudContacto, 'id' | 'fecha' | 'estado'>,
 ): SolicitudContacto => {
+  const remota = apiOpcional(() =>
+    pedirSync<MensajeApi>('contacto', '/mensajes', {
+      metodo: 'POST',
+      cuerpo: {
+        nombre: nueva.nombre.trim(),
+        correo: nueva.correo.trim(),
+        telefono: nueva.telefono.trim(),
+        asunto: nueva.motivo.trim(),
+        mensaje: nueva.mensaje.trim(),
+      },
+    }),
+  )
+  if (remota) return solicitudDesdeApi(remota)
+
   const solicitudes = obtenerSolicitudes()
   const creada: SolicitudContacto = {
     ...nueva,
@@ -638,6 +686,12 @@ export const registrarSolicitud = (
 }
 
 export const marcarSolicitudRespondida = (id: number): boolean => {
+  const remota = apiOpcional(() => {
+    pedirSync<MensajeApi>('contacto', `/mensajes/${id}/leido`, { metodo: 'PATCH' })
+    return true
+  })
+  if (remota) return true
+
   const solicitudes = obtenerSolicitudes()
   const existe = solicitudes.some((s) => s.id === id)
   if (!existe) return false
