@@ -587,12 +587,98 @@ export interface CompraFarmacia {
   estado: 'listo_retiro' | 'retirado'
 }
 
-export const obtenerComprasFarmacia = (): CompraFarmacia[] =>
-  obtenerGuardados<CompraFarmacia>(CLAVE_COMPRAS_FARMACIA, [])
+interface DetalleOrdenApi {
+  id?: number
+  productoId: number
+  productoNombre: string
+  cantidad: number
+  precioUnitario: number
+}
+
+interface OrdenCompraApi {
+  id: number
+  clienteCorreo: string
+  clienteNombre: string
+  direccionEntrega?: string | null
+  metodoPago: string
+  total: number
+  estado?: string
+  fechaCreacion?: string
+  items?: DetalleOrdenApi[]
+}
+
+const catalogosMedicamentos = (): Medicamento[] => obtenerGuardados(CLAVE_MEDICAMENTOS, medicamentosSeed)
+
+const compraDesdeApi = (orden: OrdenCompraApi): CompraFarmacia => {
+  const medicamentos = catalogosMedicamentos()
+  const itemsMapeados: ItemCarritoFarmacia[] = (orden.items ?? []).map((det) => {
+    const encontrado = medicamentos.find((m) => m.id === det.productoId)
+    const medicamento: Medicamento = encontrado
+  ? { ...encontrado, precio: det.precioUnitario }
+  : {
+      id: det.productoId,
+      codigo: `MED-${det.productoId}`,
+      nombre: det.productoNombre,
+      principioActivo: '',
+      especie: '',
+      presentacion: '',
+      categoria: 'Farmacia',
+      precio: det.precioUnitario,
+      stock: 0,
+      requiereReceta: false,
+    }
+    return {
+      medicamento,
+      cantidad: det.cantidad,
+    }
+  })
+
+  const estadoNormalizado = (orden.estado ?? '').toUpperCase()
+  const estado: CompraFarmacia['estado'] =
+    estadoNormalizado === 'RETIRADO' ? 'retirado' : 'listo_retiro'
+
+  return {
+    id: orden.id,
+    numeroOrden: `SM-${String(orden.id).padStart(6, '0')}`,
+    correoUsuario: orden.clienteCorreo,
+    nombreUsuario: orden.clienteNombre,
+    fecha: orden.fechaCreacion
+      ? new Date(orden.fechaCreacion).toLocaleDateString('es-CL')
+      : new Date().toLocaleDateString('es-CL'),
+    items: itemsMapeados,
+    total: orden.total,
+    estado,
+  }
+}
+
+export const obtenerComprasFarmacia = (): CompraFarmacia[] => {
+  const remotas = apiOpcional(() => pedirSync<OrdenCompraApi[]>('compras', '/compras'))
+  if (remotas) return remotas.map(compraDesdeApi)
+
+  return obtenerGuardados<CompraFarmacia>(CLAVE_COMPRAS_FARMACIA, [])
+}
 
 export const registrarCompraFarmacia = (
   compra: Omit<CompraFarmacia, 'id' | 'fecha' | 'estado'>,
 ): CompraFarmacia => {
+  const remota = apiOpcional(() =>
+    pedirSync<OrdenCompraApi>('compras', '/compras', {
+      metodo: 'POST',
+      cuerpo: {
+        clienteNombre: compra.nombreUsuario.trim(),
+        direccionEntrega: 'Retiro en clínica',
+        metodoPago: 'Efectivo / Débito',
+        items: compra.items.map((item) => ({
+          productoId: item.medicamento.id,
+          productoNombre: item.medicamento.nombre,
+          cantidad: item.cantidad,
+          precioUnitario: item.medicamento.precio,
+        })),
+      },
+    }),
+  )
+  if (remota) return compraDesdeApi(remota)
+
   const compras = obtenerComprasFarmacia()
   const nuevaCompra: CompraFarmacia = {
     ...compra,
@@ -603,7 +689,6 @@ export const registrarCompraFarmacia = (
   guardarEnLocal(CLAVE_COMPRAS_FARMACIA, [nuevaCompra, ...compras])
   return nuevaCompra
 }
-
 // ==================================
 // SOLICITUDES DE CONTACTO
 // ==================================
@@ -654,6 +739,10 @@ const solicitudDesdeApi = (m: MensajeApi): SolicitudContacto => ({
 export const obtenerSolicitudes = (): SolicitudContacto[] => {
   const remotos = apiOpcional(() => pedirSync<MensajeApi[]>('contacto', '/mensajes'))
   if (remotos) return remotos.map(solicitudDesdeApi)
+
+  const mios = apiOpcional(() => pedirSync<MensajeApi[]>('contacto', '/mensajes/mias'))
+  if (mios) return mios.map(solicitudDesdeApi)
+
   return obtenerGuardados<SolicitudContacto>(CLAVE_SOLICITUDES, [])
 }
 

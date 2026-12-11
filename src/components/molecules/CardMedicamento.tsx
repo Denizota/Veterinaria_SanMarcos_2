@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Medicamento } from '../../types'
 import { agregarAlCarritoFarmacia } from '../../services/dataService'
+
+const IMAGEN_POR_DEFECTO = '/img/farmacia/default-medicamento.jpg'
 
 // 1. Props del componente: recibe un objeto de tipo Medicamento.
 interface CardMedicamentoProps {
@@ -9,6 +11,13 @@ interface CardMedicamentoProps {
 
 function CardMedicamento({ medicamento }: CardMedicamentoProps) {
   const [feedback, setFeedback] = useState<{ ok: boolean; texto: string } | null>(null)
+  const [imgSrc, setImgSrc] = useState<string>(
+    medicamento.imagen?.trim() || IMAGEN_POR_DEFECTO,
+  )
+
+  useEffect(() => {
+    setImgSrc(medicamento.imagen?.trim() || IMAGEN_POR_DEFECTO)
+  }, [medicamento.id, medicamento.imagen])
 
   // Determina si el medicamento se está quedando sin stock (ej: menos de 20 unidades)
   const pocoStock = medicamento.stock < 20
@@ -37,6 +46,17 @@ function CardMedicamento({ medicamento }: CardMedicamentoProps) {
           <span className={`badge ${pocoStock ? 'bg-danger' : 'bg-success'}`}>
             {!agotado ? `Stock: ${medicamento.stock}` : 'Agotado'}
           </span>
+        </div>
+
+        {/* Imagen del medicamento con respaldo si viene vacía o falla */}
+        <div className="mb-3 text-center">
+          <img
+            src={imgSrc}
+            alt={medicamento.nombre}
+            className="img-fluid rounded"
+            style={{ height: '140px', objectFit: 'contain' }}
+            onError={() => setImgSrc(IMAGEN_POR_DEFECTO)}
+          />
         </div>
 
         <h3 className="h5 fw-bold mb-1">{medicamento.nombre}</h3>

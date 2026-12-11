@@ -33,7 +33,7 @@ function FormularioLogin() {
         setErrores({ general: 'Correo o contraseña incorrectos.' })
         return
         }
-        navegar(usuario.rol === 'admin' ? '/admin' : '/reservar')
+        navegar(usuario.rol === 'admin' ? '/admin' : '/')
     }
 
     return (

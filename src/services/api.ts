@@ -10,6 +10,7 @@ export const BASES = {
     catalogo: 'http://localhost:8080/api/v1',
     citas: 'http://localhost:8080/api/v1',
     farmacia: 'http://localhost:8080/api/v1',
+    compras: 'http://localhost:8080/api/v1',
     contacto: 'http://localhost:8080/api/v1'
 }
 

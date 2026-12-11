@@ -5,6 +5,8 @@ import {
   AuthRespuesta,
   ErrorApi,
   guardarTokens,
+  guardarUsuarioSesion,
+  leerUsuarioSesion,
   limpiarSesion,
   pedirSync,
   rolDesdeApi,
@@ -20,7 +22,7 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [usuario, setUsuario] = useState<Usuario | null>(() => leerUsuarioSesion())
 
   // Autenticación contra el microservicio de usuarios.
   // Si el servidor está apagado, sigue la autenticación simulada contra localStorage + seed.
@@ -42,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clave: '',
         rol: rolDesdeApi(datos.rol),
       }
+      guardarUsuarioSesion(desdeApi)
       setUsuario(desdeApi)
       return desdeApi
     } catch (error) {
@@ -52,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (u) => u.correo.toLowerCase() === correo.trim().toLowerCase() && u.clave === clave,
     )
     if (encontrado) {
+      guardarUsuarioSesion(encontrado)
       setUsuario(encontrado)
       return encontrado
     }
