@@ -68,7 +68,7 @@ const usuarioDesdeApi = (usuario: Usuario): Usuario => ({
 // Inicialización con LocalStorage (Seed Fallback)
 // -------------------------------------------------------------
 const obtenerGuardados = <T>(clave: string, datosSemilla: T[]): T[] => {
-  try{
+  try {
     const local = localStorage.getItem(clave)
     if (!local) {
       localStorage.setItem(clave, JSON.stringify(datosSemilla))
@@ -79,16 +79,15 @@ const obtenerGuardados = <T>(clave: string, datosSemilla: T[]): T[] => {
     } catch {
       return datosSemilla
     }
-  } catch{
+  } catch {
     return datosSemilla
   }
-  
 }
 
 const guardarEnLocal = <T>(clave: string, datos: T[]): void => {
-  try{
+  try {
     localStorage.setItem(clave, JSON.stringify(datos))
-  }catch{
+  } catch {
 
   }
 }
@@ -155,7 +154,7 @@ export const crearServicio = (nuevo: Omit<Servicio, 'id'>): Servicio => {
 }
 
 export const actualizarServicio = (
-  id: number, 
+  id: number,
   datos: Partial<Servicio>
 ): Servicio | null => {
   const actual = apiOpcional(() => pedirSync<Servicio>('catalogo', `/servicios/${id}`))
@@ -171,7 +170,7 @@ export const actualizarServicio = (
   const servicios = obtenerServicios()
   const index = servicios.findIndex((s) => s.id === id)
   if (index === -1) return null
-  
+
   const actualizado = { ...servicios[index], ...datos }
   servicios[index] = actualizado
   guardarEnLocal(CLAVE_SERVICIOS, servicios)
@@ -209,23 +208,83 @@ export const eliminarServicio = (id: number): boolean => {
 // -------------------------------------------------------------
 // CRUD DE MEDICAMENTOS
 // -------------------------------------------------------------
+interface ProductoApi {
+  id: number
+  codigo?: string | null
+  nombre: string
+  principioActivo?: string | null
+  presentacion?: string | null
+  especie?: string | null
+  categoria: string
+  precio: number
+  stock: number
+  descripcion?: string | null
+  imagen?: string | null
+  requiereReceta?: boolean
+}
+
+const normalizarNombre = (texto: string) =>
+  texto.trim().toLowerCase().replace(/\s+/g, ' ')
+
+const parsearDescripcion = (descripcion?: string | null) => {
+  const texto = descripcion ?? ''
+  const principioMatch = texto.match(/\(([^)]+)\)/)
+  const presentacionMatch = texto.match(/Presentaci[oó]n:\s*([^.]+)/i)
+  const especieMatch = texto.match(/Uso en\s+([^.]+)/i)
+
+  return {
+    principioActivo: principioMatch?.[1]?.trim() ?? '',
+    presentacion: presentacionMatch?.[1]?.trim() ?? '',
+    especie: especieMatch?.[1]?.trim() ?? '',
+  }
+}
+
+const medicamentoDesdeApi = (item: ProductoApi): Medicamento => {
+  const semilla = medicamentosSeed.find(
+    (m) => normalizarNombre(m.nombre) === normalizarNombre(item.nombre),
+  )
+  const desdeDesc = parsearDescripcion(item.descripcion)
+
+  return {
+    id: item.id,
+    codigo: item.codigo?.trim() || semilla?.codigo || `MED-${item.id}`,
+    nombre: item.nombre,
+    principioActivo:
+      item.principioActivo?.trim() ||
+      semilla?.principioActivo ||
+      desdeDesc.principioActivo,
+    presentacion:
+      item.presentacion?.trim() ||
+      semilla?.presentacion ||
+      desdeDesc.presentacion,
+    especie:
+      item.especie?.trim() ||
+      semilla?.especie ||
+      desdeDesc.especie,
+    categoria: item.categoria,
+    precio: item.precio,
+    stock: item.stock,
+    requiereReceta: item.requiereReceta ?? semilla?.requiereReceta ?? false,
+  }
+}
+
 export const obtenerMedicamentos = (): Medicamento[] => {
-  const remotos = apiOpcional(() => pedirSync<Medicamento[]>('farmacia', '/productos'))
-  if (remotos) return remotos
+  const remotos = apiOpcional(() => pedirSync<ProductoApi[]>('farmacia', '/productos'))
+  if (remotos) return remotos.map(medicamentoDesdeApi)
   return obtenerGuardados(CLAVE_MEDICAMENTOS, medicamentosSeed)
 }
 
 export const obtenerMedicamentoPorId = (id: number): Medicamento | undefined => {
-  const remoto = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/productos/${id}`))
-  if (remoto) return remoto
+  const remoto = apiOpcional(() => pedirSync<ProductoApi>('farmacia', `/productos/${id}`))
+  if (remoto) return medicamentoDesdeApi(remoto)
   return obtenerMedicamentos().find((m) => m.id === id)
 }
 
 export const crearMedicamento = (nuevo: Omit<Medicamento, 'id'>): Medicamento => {
   const remoto = apiOpcional(() =>
-    pedirSync<Medicamento>('farmacia', '/productos', { metodo: 'POST', cuerpo: nuevo }),
+    pedirSync<ProductoApi>('farmacia', '/productos', { metodo: 'POST', cuerpo: nuevo }),
   )
-  if (remoto) return remoto
+  if (remoto) return medicamentoDesdeApi(remoto)
 
   const medicamentos = obtenerMedicamentos()
   const medicamentoCreado: Medicamento = { ...nuevo, id: proximoId(medicamentos) }
@@ -237,14 +296,14 @@ export const actualizarMedicamento = (
   id: number,
   datos: Partial<Medicamento>
 ): Medicamento | null => {
-  const actual = apiOpcional(() => pedirSync<Medicamento>('farmacia', `/productos/${id}`))
+  const actual = apiOpcional(() => pedirSync<ProductoApi>('farmacia', `/productos/${id}`))
   if (actual) {
     const cuerpo = { ...actual, ...datos }
     delete (cuerpo as Partial<Medicamento>).id
     const remoto = apiOpcional(() =>
-      pedirSync<Medicamento>('farmacia', `/productos/${id}`, { metodo: 'PUT', cuerpo }),
+      pedirSync<ProductoApi>('farmacia', `/productos/${id}`, { metodo: 'PUT', cuerpo }),
     )
-    if (remoto) return remoto
+    if (remoto) return medicamentoDesdeApi(remoto)
   }
 
   const medicamentos = obtenerMedicamentos()
@@ -274,7 +333,7 @@ export const eliminarMedicamento = (id: number): boolean => {
 
 export const descontarStockMedicamento = (id: number, cantidad: number): boolean => {
   const descontado = apiOpcional(() => {
-    pedirSync<Medicamento>('farmacia', `/productos/${id}/descontar-stock?cantidad=${cantidad}`, {
+    pedirSync<ProductoApi>('farmacia', `/productos/${id}/descontar-stock?cantidad=${cantidad}`, {
       metodo: 'PATCH',
     })
     return true
@@ -614,19 +673,19 @@ const compraDesdeApi = (orden: OrdenCompraApi): CompraFarmacia => {
   const itemsMapeados: ItemCarritoFarmacia[] = (orden.items ?? []).map((det) => {
     const encontrado = medicamentos.find((m) => m.id === det.productoId)
     const medicamento: Medicamento = encontrado
-  ? { ...encontrado, precio: det.precioUnitario }
-  : {
-      id: det.productoId,
-      codigo: `MED-${det.productoId}`,
-      nombre: det.productoNombre,
-      principioActivo: '',
-      especie: '',
-      presentacion: '',
-      categoria: 'Farmacia',
-      precio: det.precioUnitario,
-      stock: 0,
-      requiereReceta: false,
-    }
+      ? { ...encontrado, precio: det.precioUnitario }
+      : {
+          id: det.productoId,
+          codigo: `MED-${det.productoId}`,
+          nombre: det.productoNombre,
+          principioActivo: '',
+          especie: '',
+          presentacion: '',
+          categoria: 'Farmacia',
+          precio: det.precioUnitario,
+          stock: 0,
+          requiereReceta: false,
+        }
     return {
       medicamento,
       cantidad: det.cantidad,
@@ -689,6 +748,7 @@ export const registrarCompraFarmacia = (
   guardarEnLocal(CLAVE_COMPRAS_FARMACIA, [nuevaCompra, ...compras])
   return nuevaCompra
 }
+
 // ==================================
 // SOLICITUDES DE CONTACTO
 // ==================================
